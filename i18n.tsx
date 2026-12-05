@@ -1,8 +1,9 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 
-export type Lang = 'en' | 'fr' | 'ar'
-const IDX: Record<Lang, number> = { en: 0, fr: 1, ar: 2 }
-export const SERVICES = [{ id: 'residence', avg: 6 }, { id: 'cnie', avg: 9 }, { id: 'birth', avg: 4 }, { id: 'legal', avg: 3 }]
+export type Lang = 'en' | 'fr' | 'ar' | 'zgh'
+const IDX: Record<Lang, number> = { en: 0, fr: 1, ar: 2, zgh: 1 }
+import { SERVICES, DOCS, CATS } from './services'
+export { SERVICES }
 
 // [English, Français, العربية]
 const T: Record<string, [string, string, string]> = {
@@ -34,12 +35,20 @@ const T: Record<string, [string, string, string]> = {
   'a.title': ['Analytics', 'Statistiques', 'الإحصائيات'], 'a.demo': ['Demo data — not real figures', 'Données de démonstration — chiffres fictifs', 'بيانات تجريبية — أرقام غير حقيقية'], 'a.vol': ['Visits per hour (typical day)', 'Visites par heure (jour type)', 'الزيارات في الساعة (يوم عادي)'], 'a.wait': ['Average wait by service (min)', 'Attente moyenne par service (min)', 'متوسط الانتظار حسب الخدمة (د)'],
   'a.today': ['Today, live', 'Aujourd’hui, en direct', 'اليوم، مباشر'], 'a.booked': ['Booked', 'Réservés', 'محجوزة'], 'a.noshow': ['No-show rate', 'Taux d’absence', 'نسبة الغياب'], 'a.saved': ['Hours saved this week', 'Heures économisées cette semaine', 'ساعات موفَّرة هذا الأسبوع'],
   'foot': ['Demo mode — data stays in this browser.', 'Mode démo — les données restent dans ce navigateur.', 'وضع العرض — تبقى البيانات في هذا المتصفح.'],
-  's.residence': ['Residence certificate', 'Certificat de résidence', 'شهادة السكنى'], 's.cnie': ['National ID renewal (CNIE)', 'Renouvellement de la CNIE', 'تجديد البطاقة الوطنية'], 's.birth': ['Birth certificate copy', 'Copie d’acte de naissance', 'نسخة من عقد الازدياد'], 's.legal': ['Signature legalization', 'Légalisation de signature', 'تصحيح الإمضاء'],
-  'd.residence': ['National ID card (CNIE)|Utility bill under 3 months old|Rental contract or property deed|Signed request form', 'CNIE|Facture d’eau ou d’électricité de moins de 3 mois|Contrat de bail ou titre de propriété|Formulaire de demande signé', 'البطاقة الوطنية|فاتورة ماء أو كهرباء أقل من 3 أشهر|عقد الكراء أو سند الملكية|طلب موقّع'],
-  'd.cnie': ['Previous CNIE|Birth certificate extract|Two ID photos|Residence certificate', 'Ancienne CNIE|Extrait d’acte de naissance|Deux photos d’identité|Certificat de résidence', 'البطاقة الوطنية السابقة|موجز عقد الازدياد|صورتان شخصيتان|شهادة السكنى'],
-  'd.birth': ['National ID card (CNIE)|Family record book (livret de famille)|Written request', 'CNIE|Livret de famille|Demande écrite', 'البطاقة الوطنية|دفتر الحالة المدنية|طلب مكتوب'],
-  'd.legal': ['Original CNIE|Document to legalize (not yet signed)', 'CNIE originale|Document à légaliser (non signé)', 'البطاقة الوطنية الأصلية|الوثيقة المراد تصحيح إمضائها (غير موقعة)']
 }
+
+// Tamazight (Tifinagh): DRAFT. Missing keys fall back to French. Native-speaker review needed.
+const Z: Record<string, string> = {
+  'nav.citizen': 'ⴰⵎⵡⴰⵟⵏ', 'nav.clerk': 'ⴰⵎⵡⴰⴹⴼ', 'nav.verify': 'ⵜⵉⵡⵔⵇⵉⵏ', 'nav.analytics': 'ⵉⵙⵜⴰⵜⵉⵙⵜⵉⴽⵏ',
+  'hero.title': 'ⴷⴰⵡⵔ ⵏⵏⴽ ⴳ ⵡⴰⴽⵓⴷ ⵏⵏⴽ', 'cta.book': 'ⵃⵊⵣ ⴰⵎⵓⵄⴷ',
+  'c.s1': 'ⴼⵔⵏ ⵜⴰⵅⴷⵎⵉⵜ', 'c.back': 'ⵓⵖⴰⵍ', 'c.continue': 'ⴽⵎⵎⵍ', 'c.name': 'ⵉⵙⵎ ⵉⴽⵎⵍⵏ', 'c.phone': 'ⵜⵉⵍⵉⴼⵓⵏ',
+  't.yours': 'ⵜⵉⴽⵉⵜ ⵏⵏⴽ', 't.min': 'ⴷⵇ', 'st.waiting': 'ⴰⵏⵜⵟⴰⵔ', 'st.done': 'ⵉⵙⴽⵎⵍ'
+}
+for (const c of CATS) T['cat.' + c.id] = c.n
+for (const s of SERVICES) T['s.' + s.id] = s.n
+for (const k in DOCS) T['doc.' + k] = DOCS[k]
+T['c.note'] = ['Requirements can vary by office. Confirm with your local administration.', 'Les pièces exigées peuvent varier selon le bureau. Confirmez auprès de votre administration.', 'قد تختلف الوثائق المطلوبة حسب المكتب. تأكد لدى إدارتك المحلية.']
+T['c.search'] = ['Search a service', 'Rechercher un service', 'ابحث عن خدمة']
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: (k: string, v?: Record<string, string | number>) => string; dir: 'rtl' | 'ltr' }
 const C = createContext<Ctx>(null as unknown as Ctx)
@@ -49,6 +58,6 @@ export function I18n({ children }: { children: ReactNode }) {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem('dawrsmart:lang') as Lang) || 'fr')
   const dir = lang === 'ar' ? 'rtl' : 'ltr'
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = dir; localStorage.setItem('dawrsmart:lang', lang) }, [lang, dir])
-  const t: Ctx['t'] = (k, v) => { let s = T[k]?.[IDX[lang]] ?? k; if (v) for (const x in v) s = s.replace(`{${x}}`, String(v[x])); return s }
+  const t: Ctx['t'] = (k, v) => { let s = (lang === 'zgh' ? Z[k] : undefined) ?? T[k]?.[IDX[lang]] ?? k; if (v) for (const x in v) s = s.replace(`{${x}}`, String(v[x])); return s }
   return <C.Provider value={{ lang, setLang, t, dir }}>{children}</C.Provider>
 }

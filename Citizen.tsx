@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
 import { MY_KEY, Ticket, book, serving, slots, useStore, waiting } from './store'
+import { CATS } from './services'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -16,10 +17,11 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
   const { t, lang } = useI18n()
   const [step, setStep] = useState(0)
   const [svc, setSvc] = useState('')
+  const [q, setQ] = useState('')
   const [ticked, setTicked] = useState<number[]>([])
   const [f, setF] = useState({ name: '', phone: '', slot: '' })
   const [err, setErr] = useState<Record<string, string>>({})
-  const docs = svc ? t('d.' + svc).split('|') : []
+  const docs = svc ? (SERVICES.find(x => x.id === svc)?.docs ?? []).map(d => t('doc.' + d)) : []
   const steps = ['c.s1', 'c.s2', 'c.s3']
 
   const submit = () => {
@@ -45,21 +47,33 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
       </ol>
 
       {step === 0 && (
-        <div className="space-y-3">
-          <h1 className="mb-6 text-2xl font-semibold">{t('c.s1')}</h1>
-          {SERVICES.map(s => (
-            <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition-colors hover:border-green-dark hover:bg-raise">
-              <span><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span></span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cx('text-gold', lang === 'ar' && 'rotate-180')}><path d="M9 6l6 6-6 6" /></svg>
-            </button>
-          ))}
+        <div>
+          <h1 className="mb-5 text-2xl font-semibold">{t('c.s1')}</h1>
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-8 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          {CATS.map(c => {
+            const list = SERVICES.filter(s => s.cat === c.id && t('s.' + s.id).toLowerCase().includes(q.trim().toLowerCase()))
+            return list.length ? (
+              <section key={c.id} className="mb-8">
+                <h2 className="mb-3 text-sm text-gold">{t('cat.' + c.id)}</h2>
+                <div className="space-y-2">
+                  {list.map(s => (
+                    <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition-colors hover:border-green-dark hover:bg-raise">
+                      <span><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span></span>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cx('text-gold', lang === 'ar' && 'rotate-180')}><path d="M9 6l6 6-6 6" /></svg>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ) : null
+          })}
         </div>
       )}
 
       {step === 1 && (
         <div>
           <h1 className="text-2xl font-semibold">{t('s.' + svc)}</h1>
-          <p className="mb-6 mt-2 text-muted">{t('c.hint')}</p>
+          <p className="mt-2 text-muted">{t('c.hint')}</p>
+          <p className="mb-6 mt-1 text-xs text-muted/80">{t('c.note')}</p>
           <ul className="space-y-2">
             {docs.map((d, i) => (
               <li key={i}><label className={cx('flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors', ticked.includes(i) ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>

@@ -1,0 +1,72 @@
+type L3 = [string, string, string] // [English, Français, العربية]
+
+export const CATS = [
+  { id: 'id', n: ['Identity & travel', 'Identité et voyage', 'الهوية والسفر'] as L3 },
+  { id: 'civil', n: ['Civil status & legal', 'État civil et légalisation', 'الحالة المدنية والتصحيح'] as L3 },
+  { id: 'home', n: ['Residence', 'Résidence', 'السكنى'] as L3 },
+  { id: 'social', n: ['Social support', 'Aide sociale', 'الدعم الاجتماعي'] as L3 },
+  { id: 'edu', n: ['Education', 'Éducation', 'التعليم'] as L3 },
+  { id: 'vehicle', n: ['Vehicles & driving', 'Véhicules et permis', 'المركبات والسياقة'] as L3 },
+  { id: 'biz', n: ['Business & tax', 'Activité et impôts', 'النشاط والضرائب'] as L3 }
+]
+
+export const DOCS: Record<string, L3> = {
+  cnie: ['National ID card (CNIE)', 'CNIE', 'البطاقة الوطنية'],
+  cnieOld: ['Previous CNIE', 'Ancienne CNIE', 'البطاقة الوطنية السابقة'],
+  photos: ['Two ID photos', 'Deux photos d’identité', 'صورتان شخصيتان'],
+  birthExt: ['Birth certificate extract', 'Extrait d’acte de naissance', 'موجز عقد الازدياد'],
+  bill: ['Utility bill under 3 months old', 'Facture d’eau ou d’électricité de moins de 3 mois', 'فاتورة ماء أو كهرباء أقل من 3 أشهر'],
+  rent: ['Rental contract or property deed', 'Contrat de bail ou titre de propriété', 'عقد الكراء أو سند الملكية'],
+  request: ['Signed request form', 'Formulaire de demande signé', 'طلب موقّع'],
+  family: ['Family record book', 'Livret de famille', 'دفتر الحالة المدنية'],
+  resCert: ['Residence certificate', 'Certificat de résidence', 'شهادة السكنى'],
+  passOld: ['Previous passport (if any)', 'Ancien passeport (le cas échéant)', 'جواز السفر السابق (إن وجد)'],
+  passport: ['Valid passport', 'Passeport valide', 'جواز سفر ساري المفعول'],
+  stamp: ['Tax stamp', 'Timbre fiscal', 'طابع جبائي'],
+  bank: ['Bank statements (last 3 months)', 'Relevés bancaires (3 derniers mois)', 'كشوف الحساب البنكي (آخر 3 أشهر)'],
+  work: ['Work certificate or business proof', 'Attestation de travail ou justificatif d’activité', 'شهادة العمل أو ما يثبت النشاط'],
+  travelIns: ['Travel insurance', 'Assurance voyage', 'تأمين السفر'],
+  booking: ['Flight and hotel reservations', 'Réservations de vol et d’hôtel', 'حجز الطائرة والفندق'],
+  marriage: ['Marriage contract (adoul)', 'Acte de mariage (adoul)', 'عقد الزواج (العدول)'],
+  spouseId: ['CNIE of both spouses', 'CNIE des deux époux', 'البطاقة الوطنية للزوجين'],
+  deathDecl: ['Medical death declaration', 'Déclaration médicale de décès', 'شهادة الوفاة الطبية'],
+  deceased: ['Deceased’s CNIE and family book', 'CNIE et livret de famille du défunt', 'بطاقة المتوفى ودفتر الحالة المدنية'],
+  phone: ['Phone number registered in your name', 'Numéro de téléphone à votre nom', 'رقم هاتف مسجل باسمك'],
+  members: ['ID or birth certificate of each household member', 'CNIE ou acte de naissance de chaque membre du foyer', 'بطاقة أو عقد ازدياد لكل فرد من الأسرة'],
+  rsuProof: ['RSU registration confirmation', 'Confirmation d’inscription au RSU', 'وصل التسجيل في السجل الاجتماعي الموحد'],
+  bac: ['Baccalaureate certificate', 'Attestation du baccalauréat', 'شهادة الباكالوريا'],
+  enroll: ['University enrollment certificate', 'Attestation d’inscription', 'شهادة التسجيل بالمؤسسة الجامعية'],
+  income: ['Parents’ income or non-income certificate', 'Attestation de revenu ou de non-revenu des parents', 'شهادة الدخل أو عدم الدخل للوالدين'],
+  toLegalize: ['Document to legalize (not yet signed)', 'Document à légaliser (non signé)', 'الوثيقة المراد تصحيح إمضائها (غير موقعة)'],
+  original: ['Original document', 'Document original', 'الوثيقة الأصلية'],
+  photocopy: ['Photocopy to certify', 'Photocopie à certifier', 'النسخة المراد المصادقة عليها'],
+  medCert: ['Medical certificate', 'Certificat médical', 'شهادة طبية'],
+  driving: ['Driving school completion certificate', 'Attestation de fin de formation (auto-école)', 'شهادة إتمام التكوين بمدرسة السياقة'],
+  carGrise: ['Current vehicle registration (carte grise)', 'Carte grise actuelle', 'البطاقة الرمادية الحالية'],
+  sale: ['Sale or purchase contract', 'Contrat de vente', 'عقد البيع'],
+  carIns: ['Valid vehicle insurance', 'Assurance du véhicule en cours de validité', 'تأمين السيارة ساري المفعول'],
+  taxId: ['Tax ID (IF) or CNIE', 'Identifiant fiscal ou CNIE', 'التعريف الجبائي أو البطاقة الوطنية']
+}
+
+export interface Service { id: string; avg: number; cat: string; docs: string[]; n: L3 }
+export const SERVICES: Service[] = [
+  { id: 'cnie', avg: 9, cat: 'id', docs: ['cnieOld', 'birthExt', 'photos', 'resCert'], n: ['National ID (CNIE), new or renewal', 'Carte nationale (CNIE), nouvelle ou renouvellement', 'البطاقة الوطنية (جديدة أو تجديد)'] },
+  { id: 'passport', avg: 12, cat: 'id', docs: ['cnie', 'photos', 'stamp', 'passOld'], n: ['Passport', 'Passeport', 'جواز السفر'] },
+  { id: 'visa', avg: 15, cat: 'id', docs: ['passport', 'photos', 'bank', 'work', 'travelIns', 'booking'], n: ['Visa application file', 'Dossier de visa', 'ملف طلب التأشيرة'] },
+  { id: 'birth', avg: 4, cat: 'civil', docs: ['cnie', 'family', 'request'], n: ['Birth certificate copy', 'Copie d’acte de naissance', 'نسخة من عقد الازدياد'] },
+  { id: 'marriage', avg: 8, cat: 'civil', docs: ['marriage', 'spouseId'], n: ['Marriage certificate', 'Acte de mariage', 'عقد الزواج (نسخة)'] },
+  { id: 'death', avg: 6, cat: 'civil', docs: ['deathDecl', 'deceased', 'cnie'], n: ['Death certificate', 'Acte de décès', 'شهادة الوفاة'] },
+  { id: 'legal', avg: 3, cat: 'civil', docs: ['cnie', 'toLegalize'], n: ['Signature legalization', 'Légalisation de signature', 'تصحيح الإمضاء'] },
+  { id: 'copy', avg: 3, cat: 'civil', docs: ['cnie', 'original', 'photocopy'], n: ['Certified copy', 'Copie certifiée conforme', 'المصادقة على نسخة مطابقة للأصل'] },
+  { id: 'criminal', avg: 5, cat: 'civil', docs: ['cnie', 'birthExt'], n: ['Criminal record (bulletin no. 3)', 'Casier judiciaire (bulletin n°3)', 'السجل العدلي'] },
+  { id: 'electoral', avg: 6, cat: 'civil', docs: ['cnie', 'bill', 'request'], n: ['Electoral registration', 'Inscription sur les listes électorales', 'التسجيل في اللوائح الانتخابية'] },
+  { id: 'residence', avg: 6, cat: 'home', docs: ['cnie', 'bill', 'rent', 'request'], n: ['Residence certificate', 'Certificat de résidence', 'شهادة السكنى'] },
+  { id: 'rsu', avg: 10, cat: 'social', docs: ['cnie', 'family', 'members', 'phone'], n: ['Unified Social Registry (RSU)', 'Registre Social Unifié (RSU)', 'السجل الاجتماعي الموحد'] },
+  { id: 'aid', avg: 8, cat: 'social', docs: ['rsuProof', 'cnie', 'phone'], n: ['Direct social aid', 'Aide sociale directe', 'الدعم الاجتماعي المباشر'] },
+  { id: 'amo', avg: 7, cat: 'social', docs: ['rsuProof', 'cnie', 'family'], n: ['AMO Tadamon health coverage', 'Couverture santé AMO Tadamon', 'التغطية الصحية AMO تضامن'] },
+  { id: 'scholarship', avg: 8, cat: 'edu', docs: ['cnie', 'bac', 'enroll', 'income'], n: ['Student grant (Minhaty)', 'Bourse étudiante (Minhaty)', 'المنحة الدراسية (منحتي)'] },
+  { id: 'license', avg: 10, cat: 'vehicle', docs: ['cnie', 'medCert', 'photos', 'driving'], n: ['Driving licence', 'Permis de conduire', 'رخصة السياقة'] },
+  { id: 'carGrise', avg: 9, cat: 'vehicle', docs: ['cnie', 'carGrise', 'sale', 'carIns'], n: ['Vehicle registration transfer', 'Changement de carte grise', 'تحويل البطاقة الرمادية'] },
+  { id: 'autoent', avg: 8, cat: 'biz', docs: ['cnie', 'bill', 'photos'], n: ['Auto-entrepreneur card', 'Carte d’auto-entrepreneur', 'بطاقة المقاول الذاتي'] },
+  { id: 'tax', avg: 6, cat: 'biz', docs: ['taxId', 'request'], n: ['Tax certificate', 'Attestation fiscale', 'الشهادة الجبائية'] }
+]

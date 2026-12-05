@@ -25,8 +25,8 @@ export function LangSwitch() {
   const { lang, setLang } = useI18n()
   return (
     <div className="flex rounded-xl border border-line p-0.5 text-xs" role="group" aria-label="Language">
-      {(['ar', 'fr', 'en'] as Lang[]).map(l => (
-        <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={cx('rounded-[10px] px-2.5 py-1.5 transition-colors', lang === l ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{l === 'ar' ? 'ع' : l.toUpperCase()}</button>
+      {(['ar', 'zgh', 'fr', 'en'] as Lang[]).map(l => (
+        <button key={l} onClick={() => setLang(l)} aria-pressed={lang === l} className={cx('rounded-[10px] px-2.5 py-1.5 transition-colors', lang === l ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{l === 'ar' ? 'ع' : l === 'zgh' ? 'ⵣ' : l.toUpperCase()}</button>
       ))}
     </div>
   )
