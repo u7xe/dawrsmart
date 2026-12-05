@@ -59,3 +59,14 @@ export const HEAD: Record<'crowd' | 'file' | 'office', L3> = {
   office: ['Office', 'Bureau', 'المكتب']
 }
 export const CROWD_STYLE = { busy: 'border-red-400 bg-red-400/10 text-red-300', medium: 'border-gold bg-gold-tint text-gold', empty: 'border-green-dark bg-green-tint text-green', none: 'border-line text-muted' }
+
+export const PRIO: Record<'elderly' | 'pregnant' | 'disabled' | 'none' | 'label' | 'col' | 'waiting', L3> = {
+  elderly: ['Elderly', 'Personne âgée', 'مسن'],
+  pregnant: ['Pregnant', 'Enceinte', 'حامل'],
+  disabled: ['Disability', 'Handicap', 'ذو إعاقة'],
+  none: ['No priority', 'Sans priorité', 'بدون أولوية'],
+  label: ['Priority case', 'Cas prioritaire', 'حالة الأولوية'],
+  col: ['Priority', 'Priorité', 'الأولوية'],
+  waiting: ['Priority people waiting', 'Prioritaires en attente', 'أشخاص عندهم الأولوية كيتسناو']
+}
+export const LATE: L3 = ['You were skipped because you were late. Ask the clerk to recall you.', 'Vous avez été passé à cause de votre retard. Demandez à l’agent de vous rappeler.', 'تم تجاوزك بسبب التأخر. طلب من الموظف يعاود ينادي عليك.']

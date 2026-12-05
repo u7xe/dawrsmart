@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useI18n } from './i18n'
 import { OFFICES } from './offices'
-import { CROWD, CROWD_STYLE, FILE, HEAD } from './info'
+import { CROWD, CROWD_STYLE, FILE, HEAD, PRIO } from './info'
 import { nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
 
@@ -26,12 +26,16 @@ export default function Clerk() {
           <div className="flex flex-wrap gap-2">{(['busy', 'medium', 'empty', 'none'] as const).map(c => <button key={c} type="button" aria-pressed={level === c} onClick={() => setCrowd(office, c === 'none' ? '' : c)} className={cx('h-10 rounded-full border px-4 text-sm', level === c ? CROWD_STYLE[c] : 'border-line text-muted hover:text-ink')}>{CROWD[c][li]}</button>)}</div>
         </div>
       </Card>
+      {wait.some(x => x.priority) && <div className="pop mb-6 rounded-2xl border border-gold bg-gold-tint p-4 text-gold" role="status">
+        <div className="font-medium">★ {PRIO.waiting[li]}</div>
+        <div className="mt-2 flex flex-wrap gap-2 text-sm">{wait.filter(x => x.priority).map(x => <span key={x.num} className="rounded-full border border-gold/40 px-3 py-1">#{x.num} · {x.name}{x.kind ? ' · ' + PRIO[x.kind][li] : ''}</span>)}</div>
+      </div>}
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-2">
           <Card className={cx('!p-8', cur && '!border-green-dark')}>
             <div className="text-sm text-muted">{t('k.current')}</div>
             <div key={cur?.num} className="pop mt-2 text-8xl font-semibold tabular-nums">{cur ? `#${cur.num}` : '—'}</div>
-            <div className="mt-3 min-h-[2.5rem] text-muted">{cur ? <>{cur.priority && <span className="me-1 text-gold" aria-label="priority">★</span>}{cur.name}<br /><span className="text-sm">{t('s.' + cur.service)}</span></> : t('k.none')}</div>
+            <div className="mt-3 min-h-[2.5rem] text-muted">{cur ? <>{cur.priority && <span className="me-2 text-gold">★ {cur.kind ? PRIO[cur.kind][li] : PRIO.col[li]}</span>}{cur.name}<br /><span className="text-sm">{t('s.' + cur.service)}</span></> : t('k.none')}</div>
           </Card>
           <button onClick={nextCitizen} disabled={noMore} className="h-24 w-full rounded-2xl bg-green-dark text-2xl font-semibold tracking-wide text-white shadow-lg shadow-green/10 transition hover:bg-green active:scale-[.99] disabled:opacity-40 disabled:pointer-events-none">{t('k.next')}</button>
           <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={skipCurrent} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={recall} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
@@ -40,10 +44,10 @@ export default function Clerk() {
         <Card className="overflow-hidden !p-0 lg:col-span-3">
           <div className="border-b border-line px-6 py-4 font-medium">{t('k.today')}</div>
           <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead className="text-muted"><tr className="border-b border-line">{['num', 'name', 'service', 'slot', 'status'].map(c => <th key={c} className="px-6 py-3 text-start font-normal">{t('k.' + c)}</th>)}<th className="px-6 py-3 text-start font-normal">{HEAD.file[li]}</th></tr></thead>
+            <thead className="text-muted"><tr className="border-b border-line">{['num', 'name', 'prio', 'service', 'slot', 'status'].map(c => <th key={c} className="px-6 py-3 text-start font-normal">{c === 'prio' ? PRIO.col[li] : t('k.' + c)}</th>)}<th className="px-6 py-3 text-start font-normal">{HEAD.file[li]}</th></tr></thead>
             <tbody>{[...s.tickets].sort((a, b) => a.num - b.num).map(x => (
               <tr key={x.num} className={cx('border-b border-line/60 last:border-0', x.status === 'serving' && 'bg-green-tint')}>
-                <td className="px-6 py-3 font-medium tabular-nums">#{x.num}</td><td className="px-6 py-3">{x.priority && <span className="me-1 text-gold" aria-label="priority">★</span>}{x.name}</td><td className="px-6 py-3 text-muted">{t('s.' + x.service)}</td><td className="px-6 py-3 tabular-nums" dir="ltr">{x.slot}</td><td className="px-6 py-3"><Badge s={x.status} /></td><td className="px-6 py-3"><select aria-label={HEAD.file[li] + ' #' + x.num} value={x.file ?? ''} onChange={e => setFile(x.num, e.target.value as FileState | '')} className="h-9 rounded-lg border border-line bg-raise px-2 text-sm text-ink"><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select></td>
+                <td className="px-6 py-3 font-medium tabular-nums">#{x.num}</td><td className="px-6 py-3">{x.name}</td><td className="px-6 py-3">{x.priority ? <span className="whitespace-nowrap rounded-full border border-gold bg-gold-tint px-2.5 py-1 text-xs font-medium text-gold">★ {x.kind ? PRIO[x.kind][li] : PRIO.col[li]}</span> : <span className="text-muted">—</span>}</td><td className="px-6 py-3 text-muted">{t('s.' + x.service)}</td><td className="px-6 py-3 tabular-nums" dir="ltr">{x.slot}</td><td className="px-6 py-3"><Badge s={x.status} /></td><td className="px-6 py-3"><select aria-label={HEAD.file[li] + ' #' + x.num} value={x.file ?? ''} onChange={e => setFile(x.num, e.target.value as FileState | '')} className="h-9 rounded-lg border border-line bg-raise px-2 text-sm text-ink"><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select></td>
               </tr>))}</tbody>
           </table></div>
         </Card>

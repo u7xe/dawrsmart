@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting } from './store'
+import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
 import { CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
-import { CROWD, CROWD_STYLE, FEES, FILE, HEAD, LABEL, MORE, NOTES, WHERE } from './info'
+import { CROWD, CROWD_STYLE, FEES, FILE, HEAD, LABEL, LATE, MORE, NOTES, PRIO, WHERE } from './info'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -30,7 +30,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const [loc, setLoc] = useState<'idle' | 'busy' | 'denied'>('idle')
   const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
   const [oq, setOq] = useState('')
-  const [prio, setPrio] = useState(false)
+  const [prio, setPrio] = useState<Prio | ''>('')
   const [noVoice, setNoVoice] = useState(false)
   const [area, setArea] = useState('')
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
@@ -73,7 +73,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot')
     setErr(e)
-    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio).then(tk => onDone(tk.num))
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 
@@ -179,9 +179,12 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             <p className="mt-1 text-xs text-muted/80">{t('c.legend')}</p>
             <em className="mt-1 block text-xs not-italic text-red-300">{err.slot}</em>
           </div>
-          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-panel p-4 text-sm">
-            <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[#2BAA66]" checked={prio} onChange={e => setPrio(e.target.checked)} />
-            <span>{MORE.priority[li]}<span className="mt-1 block text-xs text-muted">{MORE.proof[li]}</span></span>
+          <label className="block text-sm text-muted">{PRIO.label[li]}
+            <select className={field} value={prio} onChange={e => setPrio(e.target.value as Prio | '')}>
+              <option value="">{PRIO.none[li]}</option>
+              {(['elderly', 'pregnant', 'disabled'] as const).map(k => <option key={k} value={k}>{PRIO[k][li]}</option>)}
+            </select>
+            <span className="mt-1 block text-xs">{MORE.proof[li]}</span>
           </label>
           <div className="flex gap-3 pt-2"><Btn variant="ghost" onClick={() => setStep(2)}>{t('c.back')}</Btn><Btn onClick={submit}>{t('c.confirm')}</Btn></div>
         </div>
@@ -196,7 +199,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
   const cur = serving(s)
   const ahead = Math.max(0, waiting(s).findIndex(x => x.num === ticket.num))
   const avg = SERVICES.find(x => x.id === ticket.service)?.avg ?? 5
-  const msg = ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
+  const msg = ticket.status === 'skipped' ? LATE[li] : ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
   const [notif, setNotif] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'denied')
   useEffect(() => {
     document.title = ticket.status === 'serving' ? `#${ticket.num} ${t('t.serving')}` : `#${ticket.num} - ${ahead} ${t('t.ahead')}`
@@ -204,7 +207,8 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
   }, [ticket.status, ticket.num, ahead])
   useEffect(() => {
     if (notif !== 'granted') return
-    if (ticket.status === 'serving') new Notification(`#${ticket.num}`, { body: t('t.serving') })
+    if (ticket.status === 'skipped') new Notification(`#${ticket.num}`, { body: LATE[li] })
+    else if (ticket.status === 'serving') new Notification(`#${ticket.num}`, { body: t('t.serving') })
     else if (ticket.status === 'waiting' && ahead <= 2) new Notification(`#${ticket.num}`, { body: `${ahead} ${t('t.ahead')}` })
   }, [ticket.status, ahead, ticket.recalls, notif])
   const ics = () => {
@@ -232,7 +236,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
           <Badge s={ticket.status} /><span>{msg}</span>
         </div>
         <div className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between gap-3"><span className="text-muted">{HEAD.file[li]}</span><span className="font-medium">{FILE[ticket.file ?? 'none'][li]}</span></div>
+          <div className={cx('flex justify-between gap-3 rounded-xl border p-4', ticket.file ? 'border-gold bg-gold-tint' : 'border-line')} role="status"><span className="text-muted">{HEAD.file[li]}</span><span key={ticket.file} className={cx('pop font-semibold', ticket.file && 'text-gold')}>{FILE[ticket.file ?? 'none'][li]}</span></div>
           {office && <div className="flex justify-between gap-3"><span className="text-muted">{HEAD.crowd[li]}</span><span className={cx('rounded-full border px-2.5 py-0.5 text-xs', CROWD_STYLE[s.crowd?.[office.id] ?? 'none'])}>{CROWD[s.crowd?.[office.id] ?? 'none'][li]}</span></div>}
         </div>
         <div className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-6">
