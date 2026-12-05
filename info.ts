@@ -24,7 +24,7 @@ export const NOTES: Record<string, L3> = {
 
 export const MORE: Record<'missing' | 'share' | 'listen' | 'noVoice' | 'priority' | 'proof', L3> = {
   missing: ['Still missing', 'Il vous manque', 'شنو ناقصك'],
-  share: ['Send the list on WhatsApp', 'Envoyer la liste sur WhatsApp', 'صيفط اللائحة فـ WhatsApp'],
+  share: ['Send the list by email', 'Envoyer la liste par e-mail', 'صيفط اللائحة فالإيميل'],
   listen: ['Listen', 'Écouter', 'سمع'],
   noVoice: ['No voice for this language on this device.', 'Aucune voix pour cette langue sur cet appareil.', 'هاد الجهاز ما فيهش صوت بالعربية.'],
   priority: ['I am elderly, pregnant or have a disability', 'Personne âgée, enceinte ou en situation de handicap', 'أنا شخص مسن، أو حامل، أو في وضعية إعاقة'],
@@ -40,3 +40,22 @@ export const WHERE: Record<string, L3> = {
   photo1: ['Any photo studio', 'Un studio photo', 'عند المصور'],
   medCert: ['A doctor', 'Un médecin', 'عند الطبيب']
 }
+
+export const CROWD: Record<'busy' | 'medium' | 'empty' | 'none', L3> = {
+  busy: ['Crowded', 'Très fréquenté', 'مزدحم'],
+  medium: ['Moderately busy', 'Affluence moyenne', 'ازدحام متوسط'],
+  empty: ['Empty', 'Vide', 'فارغ'],
+  none: ['No status', 'Pas d’information', 'بدون حالة']
+}
+export const FILE: Record<'received' | 'processing' | 'ready' | 'none', L3> = {
+  received: ['File received', 'Dossier reçu', 'توصلنا بالملف'],
+  processing: ['File being processed', 'Dossier en traitement', 'الملف كيتعالج'],
+  ready: ['File ready', 'Dossier prêt', 'الملف واجد'],
+  none: ['No status', 'Pas d’information', 'بدون حالة']
+}
+export const HEAD: Record<'crowd' | 'file' | 'office', L3> = {
+  crowd: ['Office crowding', 'Affluence du bureau', 'حالة الزحام'],
+  file: ['File status', 'État du dossier', 'حالة الملف'],
+  office: ['Office', 'Bureau', 'المكتب']
+}
+export const CROWD_STYLE = { busy: 'border-red-400 bg-red-400/10 text-red-300', medium: 'border-gold bg-gold-tint text-gold', empty: 'border-green-dark bg-green-tint text-green', none: 'border-line text-muted' }

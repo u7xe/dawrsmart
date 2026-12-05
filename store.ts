@@ -2,8 +2,10 @@ import { useSyncExternalStore } from 'react'
 import { createClient } from '@supabase/supabase-js'
 
 export type Status = 'waiting' | 'serving' | 'done' | 'skipped'
-export interface Ticket { num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
-export interface State { tickets: Ticket[]; nextNum: number }
+export type Crowd = 'busy' | 'medium' | 'empty'
+export type FileState = 'received' | 'processing' | 'ready'
+export interface Ticket { file?: FileState; num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
+export interface State { tickets: Ticket[]; nextNum: number; crowd?: Record<string, Crowd> }
 
 const KEY = 'dawrsmart:v1'
 export const MY_KEY = 'dawrsmart:my'
@@ -101,6 +103,12 @@ export const recall = () => mutate(s => {
   else { const k = skipped(s).pop(); if (k) { k.status = 'serving'; k.recalls = 1 } }
 })
 export const requeue = (num: number) => mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.status = 'waiting' })
+export const setCrowd = (office: string, c: Crowd | '') => mutate(s => {
+  const all = { ...(s.crowd ?? {}) }
+  if (c) all[office] = c; else delete all[office]
+  s.crowd = all
+})
+export const setFile = (num: number, f: FileState | '') => mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.file = f || undefined })
 export const resetDemo = () => { localStorage.removeItem(MY_KEY); if (!sb) save(seed()) }
 
 // Smart slots: typical hourly demand (9h..15h) + live bookings on the slot

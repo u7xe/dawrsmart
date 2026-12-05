@@ -4,7 +4,7 @@ import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting } fro
 import { CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
-import { FEES, LABEL, MORE, NOTES, WHERE } from './info'
+import { CROWD, CROWD_STYLE, FEES, FILE, HEAD, LABEL, MORE, NOTES, WHERE } from './info'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -136,7 +136,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
           {missing.length > 0 && <div className="mt-2 rounded-xl border border-line bg-panel p-4 text-sm">
             <div className="font-medium">{MORE.missing[li]} ({missing.length})</div>
             <ul className="mt-2 space-y-2">{missing.map(m => <li key={m.k}>{m.d}{WHERE[m.k] && <span className="block text-xs text-muted">{WHERE[m.k][li]}</span>}</li>)}</ul>
-            <a href={'https://wa.me/?text=' + encodeURIComponent(shareText())} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-green hover:underline">{MORE.share[li]}</a>
+            <a href={'mailto:?subject=' + encodeURIComponent('DawrSmart: ' + t('s.' + svc)) + '&body=' + encodeURIComponent(shareText().replace(/\n/g, '\r\n'))} className="mt-3 inline-block text-green hover:underline">{MORE.share[li]}</a>
           </div>}
           <div className="mt-4 flex gap-3"><Btn variant="ghost" onClick={() => setStep(0)}>{t('c.back')}</Btn><Btn disabled={ticked.length < docs.length} onClick={() => setStep(2)}>{t('c.continue')}</Btn></div>
         </div>
@@ -158,6 +158,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
               <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
                 <input type="radio" name="office" className="mt-1 h-5 w-5 accent-[#2BAA66]" checked={office === o.id} onChange={() => setOffice(o.id)} />
                 <span className="flex-1"><span className="block font-medium">{t('o.' + o.id)}</span><span className="block text-sm text-muted">{t('city.' + o.city)}{o.d != null ? `, ~${o.d} ${t('c.km')}` : ''}</span></span>
+                <span className={cx('whitespace-nowrap rounded-full border px-2.5 py-1 text-xs', CROWD_STYLE[st.crowd?.[o.id] ?? 'none'])}>{CROWD[st.crowd?.[o.id] ?? 'none'][li]}</span>
                 <a href={mapsUrl(o)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-sm text-green hover:underline">{t('c.directions')}</a>
               </label>
             ))}
@@ -190,7 +191,8 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
 }
 
 function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
-  const { t } = useI18n(); const s = useStore()
+  const { t, lang } = useI18n(); const s = useStore()
+  const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
   const cur = serving(s)
   const ahead = Math.max(0, waiting(s).findIndex(x => x.num === ticket.num))
   const avg = SERVICES.find(x => x.id === ticket.service)?.avg ?? 5
@@ -228,6 +230,10 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
         </div>
         <div className={cx('mt-8 flex items-center gap-3 rounded-xl p-4 font-medium', ticket.status === 'serving' ? 'bg-green-tint text-green' : 'bg-raise')} role="status" aria-live="polite">
           <Badge s={ticket.status} /><span>{msg}</span>
+        </div>
+        <div className="mt-4 space-y-2 text-sm">
+          <div className="flex justify-between gap-3"><span className="text-muted">{HEAD.file[li]}</span><span className="font-medium">{FILE[ticket.file ?? 'none'][li]}</span></div>
+          {office && <div className="flex justify-between gap-3"><span className="text-muted">{HEAD.crowd[li]}</span><span className={cx('rounded-full border px-2.5 py-0.5 text-xs', CROWD_STYLE[s.crowd?.[office.id] ?? 'none'])}>{CROWD[s.crowd?.[office.id] ?? 'none'][li]}</span></div>}
         </div>
         <div className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-6">
           <Stat label={t('t.now')} value={cur ? `#${cur.num}` : '—'} />

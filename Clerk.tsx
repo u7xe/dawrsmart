@@ -1,9 +1,15 @@
+import { useState } from 'react'
 import { useI18n } from './i18n'
-import { nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive } from './store'
+import { OFFICES } from './offices'
+import { CROWD, CROWD_STYLE, FILE, HEAD } from './info'
+import { nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
 
 export default function Clerk() {
-  const { t } = useI18n(); const s = useStore()
+  const { t, lang } = useI18n(); const s = useStore()
+  const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
+  const [office, setOffice] = useState('mediouna-commune')
+  const level = s.crowd?.[office] ?? 'none'
   const cur = serving(s), wait = waiting(s), skp = skipped(s)
   const served = s.tickets.filter(x => x.status === 'done').length
   const noMore = !cur && !wait.length
@@ -13,6 +19,13 @@ export default function Clerk() {
         <h1 className="text-2xl font-semibold">{t('k.title')}</h1>
         <div className="stagger flex gap-3"><Card className="min-w-[8rem] !p-4 text-center"><Stat label={t('k.waiting')} value={wait.length} tone="gold" /></Card><Card className="min-w-[8rem] !p-4 text-center"><Stat label={t('k.served')} value={served} tone="green" /></Card></div>
       </div>
+      <Card className="mb-6 !p-5">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-medium">{HEAD.crowd[li]}</span>
+          <select aria-label={HEAD.office[li]} value={office} onChange={e => setOffice(e.target.value)} className="h-10 rounded-xl border border-line bg-raise px-3 text-sm text-ink">{OFFICES.map(o => <option key={o.id} value={o.id}>{t('o.' + o.id)}</option>)}</select>
+          <div className="flex flex-wrap gap-2">{(['busy', 'medium', 'empty', 'none'] as const).map(c => <button key={c} type="button" aria-pressed={level === c} onClick={() => setCrowd(office, c === 'none' ? '' : c)} className={cx('h-10 rounded-full border px-4 text-sm', level === c ? CROWD_STYLE[c] : 'border-line text-muted hover:text-ink')}>{CROWD[c][li]}</button>)}</div>
+        </div>
+      </Card>
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-2">
           <Card className={cx('!p-8', cur && '!border-green-dark')}>
@@ -27,10 +40,10 @@ export default function Clerk() {
         <Card className="overflow-hidden !p-0 lg:col-span-3">
           <div className="border-b border-line px-6 py-4 font-medium">{t('k.today')}</div>
           <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead className="text-muted"><tr className="border-b border-line">{['num', 'name', 'service', 'slot', 'status'].map(c => <th key={c} className="px-6 py-3 text-start font-normal">{t('k.' + c)}</th>)}</tr></thead>
+            <thead className="text-muted"><tr className="border-b border-line">{['num', 'name', 'service', 'slot', 'status'].map(c => <th key={c} className="px-6 py-3 text-start font-normal">{t('k.' + c)}</th>)}<th className="px-6 py-3 text-start font-normal">{HEAD.file[li]}</th></tr></thead>
             <tbody>{[...s.tickets].sort((a, b) => a.num - b.num).map(x => (
               <tr key={x.num} className={cx('border-b border-line/60 last:border-0', x.status === 'serving' && 'bg-green-tint')}>
-                <td className="px-6 py-3 font-medium tabular-nums">#{x.num}</td><td className="px-6 py-3">{x.priority && <span className="me-1 text-gold" aria-label="priority">★</span>}{x.name}</td><td className="px-6 py-3 text-muted">{t('s.' + x.service)}</td><td className="px-6 py-3 tabular-nums" dir="ltr">{x.slot}</td><td className="px-6 py-3"><Badge s={x.status} /></td>
+                <td className="px-6 py-3 font-medium tabular-nums">#{x.num}</td><td className="px-6 py-3">{x.priority && <span className="me-1 text-gold" aria-label="priority">★</span>}{x.name}</td><td className="px-6 py-3 text-muted">{t('s.' + x.service)}</td><td className="px-6 py-3 tabular-nums" dir="ltr">{x.slot}</td><td className="px-6 py-3"><Badge s={x.status} /></td><td className="px-6 py-3"><select aria-label={HEAD.file[li] + ' #' + x.num} value={x.file ?? ''} onChange={e => setFile(x.num, e.target.value as FileState | '')} className="h-9 rounded-lg border border-line bg-raise px-2 text-sm text-ink"><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select></td>
               </tr>))}</tbody>
           </table></div>
         </Card>
