@@ -18,7 +18,7 @@ export default function Clerk() {
           <Card className={cx('!p-8', cur && '!border-green-dark')}>
             <div className="text-sm text-muted">{t('k.current')}</div>
             <div key={cur?.num} className="pop mt-2 text-8xl font-semibold tabular-nums">{cur ? `#${cur.num}` : '—'}</div>
-            <div className="mt-3 min-h-[2.5rem] text-muted">{cur ? <>{cur.name}<br /><span className="text-sm">{t('s.' + cur.service)}</span></> : t('k.none')}</div>
+            <div className="mt-3 min-h-[2.5rem] text-muted">{cur ? <>{cur.priority && <span className="me-1 text-gold" aria-label="priority">★</span>}{cur.name}<br /><span className="text-sm">{t('s.' + cur.service)}</span></> : t('k.none')}</div>
           </Card>
           <button onClick={nextCitizen} disabled={noMore} className="h-24 w-full rounded-2xl bg-green-dark text-2xl font-semibold tracking-wide text-white shadow-lg shadow-green/10 transition hover:bg-green active:scale-[.99] disabled:opacity-40 disabled:pointer-events-none">{t('k.next')}</button>
           <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={skipCurrent} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={recall} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
@@ -30,7 +30,7 @@ export default function Clerk() {
             <thead className="text-muted"><tr className="border-b border-line">{['num', 'name', 'service', 'slot', 'status'].map(c => <th key={c} className="px-6 py-3 text-start font-normal">{t('k.' + c)}</th>)}</tr></thead>
             <tbody>{[...s.tickets].sort((a, b) => a.num - b.num).map(x => (
               <tr key={x.num} className={cx('border-b border-line/60 last:border-0', x.status === 'serving' && 'bg-green-tint')}>
-                <td className="px-6 py-3 font-medium tabular-nums">#{x.num}</td><td className="px-6 py-3">{x.name}</td><td className="px-6 py-3 text-muted">{t('s.' + x.service)}</td><td className="px-6 py-3 tabular-nums" dir="ltr">{x.slot}</td><td className="px-6 py-3"><Badge s={x.status} /></td>
+                <td className="px-6 py-3 font-medium tabular-nums">#{x.num}</td><td className="px-6 py-3">{x.priority && <span className="me-1 text-gold" aria-label="priority">★</span>}{x.name}</td><td className="px-6 py-3 text-muted">{t('s.' + x.service)}</td><td className="px-6 py-3 tabular-nums" dir="ltr">{x.slot}</td><td className="px-6 py-3"><Badge s={x.status} /></td>
               </tr>))}</tbody>
           </table></div>
         </Card>

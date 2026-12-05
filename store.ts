@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { createClient } from '@supabase/supabase-js'
 
 export type Status = 'waiting' | 'serving' | 'done' | 'skipped'
-export interface Ticket { num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; at: number }
+export interface Ticket { num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
 export interface State { tickets: Ticket[]; nextNum: number }
 
 const KEY = 'dawrsmart:v1'
@@ -81,12 +81,12 @@ async function mutate(fn: (s: State) => void) {
 }
 
 export const serving = (s: State) => s.tickets.find(t => t.status === 'serving')
-export const waiting = (s: State) => s.tickets.filter(t => t.status === 'waiting').sort((a, b) => a.num - b.num)
+export const waiting = (s: State) => s.tickets.filter(t => t.status === 'waiting').sort((a, b) => Number(!!b.priority) - Number(!!a.priority) || a.num - b.num)
 export const skipped = (s: State) => s.tickets.filter(t => t.status === 'skipped').sort((a, b) => a.num - b.num)
 
-export async function book(service: string, name: string, phone: string, slot: string, office?: string): Promise<Ticket> {
+export async function book(service: string, name: string, phone: string, slot: string, office?: string, priority?: boolean): Promise<Ticket> {
   let t!: Ticket
-  await mutate(s => { t = { num: s.nextNum++, service, name, phone, slot, status: 'waiting', recalls: 0, office, at: Date.now() }; s.tickets.push(t) })
+  await mutate(s => { t = { num: s.nextNum++, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!priority, at: Date.now() }; s.tickets.push(t) })
   localStorage.setItem(MY_KEY, String(t.num))
   return t
 }

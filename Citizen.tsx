@@ -4,7 +4,7 @@ import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting } fro
 import { CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
-import { FEES, LABEL, NOTES } from './info'
+import { FEES, LABEL, MORE, NOTES, WHERE } from './info'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -30,6 +30,8 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const [loc, setLoc] = useState<'idle' | 'busy' | 'denied'>('idle')
   const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
   const [oq, setOq] = useState('')
+  const [prio, setPrio] = useState(false)
+  const [noVoice, setNoVoice] = useState(false)
   const [area, setArea] = useState('')
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
   const chosen = OFFICES.find(o => o.id === office)
@@ -49,6 +51,20 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const [f, setF] = useState({ name: user?.name ?? '', phone: '', slot: '' })
   const [err, setErr] = useState<Record<string, string>>({})
   const docs = svc ? (SERVICES.find(x => x.id === svc)?.docs ?? []).map(d => t('doc.' + d)) : []
+  const keys = SERVICES.find(x => x.id === svc)?.docs ?? []
+  const missing = docs.map((d, i) => ({ d, k: keys[i] })).filter((_, i) => !ticked.includes(i))
+  const shareText = () => [t('s.' + svc), MORE.missing[li] + ':', ...missing.map(m => '- ' + m.d + (WHERE[m.k] ? ' (' + WHERE[m.k][li] + ')' : ''))].join('\n')
+  const speak = () => {
+    const code = lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'fr'
+    const all = speechSynthesis.getVoices()
+    const voice = all.find(v => v.lang === 'ar-MA' && code === 'ar') ?? all.find(v => v.lang.startsWith(code))
+    setNoVoice(all.length > 0 && !voice)
+    if (all.length > 0 && !voice) return
+    const u = new SpeechSynthesisUtterance([t('s.' + svc), ...docs, LABEL.fee[li] + ': ' + (FEES[svc] ?? LABEL.ask)[li]].join('. '))
+    u.lang = voice?.lang ?? code
+    if (voice) u.voice = voice
+    speechSynthesis.cancel(); speechSynthesis.speak(u)
+  }
   const steps = ['c.s1', 'c.s2', 'c.s4', 'c.s3']
 
   const submit = () => {
@@ -57,7 +73,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot')
     setErr(e)
-    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office).then(tk => onDone(tk.num))
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio).then(tk => onDone(tk.num))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 
@@ -108,6 +124,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             <div className="font-medium">{LABEL.fee[li]}: {(FEES[svc] ?? LABEL.ask)[li]}</div>
             {NOTES[svc] && <p className="mt-2 leading-relaxed">{NOTES[svc][li]}</p>}
           </div>
+          {'speechSynthesis' in window && <div className="mb-4"><Btn variant="ghost" onClick={speak}>🔊 {MORE.listen[li]}</Btn>{noVoice && <p className="mt-2 text-xs text-muted">{MORE.noVoice[li]}</p>}</div>}
           <ul className="stagger space-y-2">
             {docs.map((d, i) => (
               <li key={i}><label className={cx('flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors', ticked.includes(i) ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
@@ -116,6 +133,11 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             ))}
           </ul>
           <p className="mt-4 h-5 text-sm text-gold">{ticked.length < docs.length ? t('c.allDocs') : ''}</p>
+          {missing.length > 0 && <div className="mt-2 rounded-xl border border-line bg-panel p-4 text-sm">
+            <div className="font-medium">{MORE.missing[li]} ({missing.length})</div>
+            <ul className="mt-2 space-y-2">{missing.map(m => <li key={m.k}>{m.d}{WHERE[m.k] && <span className="block text-xs text-muted">{WHERE[m.k][li]}</span>}</li>)}</ul>
+            <a href={'https://wa.me/?text=' + encodeURIComponent(shareText())} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-green hover:underline">{MORE.share[li]}</a>
+          </div>}
           <div className="mt-4 flex gap-3"><Btn variant="ghost" onClick={() => setStep(0)}>{t('c.back')}</Btn><Btn disabled={ticked.length < docs.length} onClick={() => setStep(2)}>{t('c.continue')}</Btn></div>
         </div>
       )}
@@ -156,6 +178,10 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             <p className="mt-1 text-xs text-muted/80">{t('c.legend')}</p>
             <em className="mt-1 block text-xs not-italic text-red-300">{err.slot}</em>
           </div>
+          <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line bg-panel p-4 text-sm">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 accent-[#2BAA66]" checked={prio} onChange={e => setPrio(e.target.checked)} />
+            <span>{MORE.priority[li]}<span className="mt-1 block text-xs text-muted">{MORE.proof[li]}</span></span>
+          </label>
           <div className="flex gap-3 pt-2"><Btn variant="ghost" onClick={() => setStep(2)}>{t('c.back')}</Btn><Btn onClick={submit}>{t('c.confirm')}</Btn></div>
         </div>
       )}
@@ -166,7 +192,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
 function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
   const { t } = useI18n(); const s = useStore()
   const cur = serving(s)
-  const ahead = waiting(s).filter(x => x.num < ticket.num).length
+  const ahead = Math.max(0, waiting(s).findIndex(x => x.num === ticket.num))
   const avg = SERVICES.find(x => x.id === ticket.service)?.avg ?? 5
   const msg = ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
   const [notif, setNotif] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'denied')

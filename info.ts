@@ -21,3 +21,22 @@ export const NOTES: Record<string, L3> = {
   license: ['Handled through NARSA, not the commune.', 'Géré par la NARSA, pas par la commune.', 'كتدار عن طريق NARSA، ماشي الجماعة.'],
   carGrise: ['Handled through NARSA, not the commune.', 'Géré par la NARSA, pas par la commune.', 'كتدار عن طريق NARSA، ماشي الجماعة.']
 }
+
+export const MORE: Record<'missing' | 'share' | 'listen' | 'noVoice' | 'priority' | 'proof', L3> = {
+  missing: ['Still missing', 'Il vous manque', 'شنو ناقصك'],
+  share: ['Send the list on WhatsApp', 'Envoyer la liste sur WhatsApp', 'صيفط اللائحة فـ WhatsApp'],
+  listen: ['Listen', 'Écouter', 'سمع'],
+  noVoice: ['No voice for this language on this device.', 'Aucune voix pour cette langue sur cet appareil.', 'هاد الجهاز ما فيهش صوت بالعربية.'],
+  priority: ['I am elderly, pregnant or have a disability', 'Personne âgée, enceinte ou en situation de handicap', 'أنا شخص مسن، أو حامل، أو في وضعية إعاقة'],
+  proof: ['Priority may be checked at the counter.', 'La priorité peut être vérifiée au guichet.', 'يمكن التأكد من الأولوية فالشباك.']
+}
+
+// Where to get a document (only the ones listed here show a hint)
+export const WHERE: Record<string, L3> = {
+  birthExt: ['Civil status office of your birthplace, or watiqa.ma', 'Bureau d’état civil du lieu de naissance, ou watiqa.ma', 'مكتب الحالة المدنية فين تسجلتي، أو watiqa.ma'],
+  resCert: ['Police, gendarmerie or local authority of your address', 'Police, gendarmerie ou autorité locale de votre domicile', 'الأمن أو الدرك أو السلطة المحلية ديال سكناك'],
+  photos: ['Any photo studio', 'Un studio photo', 'عند المصور'],
+  photos4: ['Any photo studio', 'Un studio photo', 'عند المصور'],
+  photo1: ['Any photo studio', 'Un studio photo', 'عند المصور'],
+  medCert: ['A doctor', 'Un médecin', 'عند الطبيب']
+}
