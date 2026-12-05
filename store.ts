@@ -69,3 +69,8 @@ export const recall = () => mutate(s => {
 })
 export const requeue = (num: number) => mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.status = 'waiting' })
 export const resetDemo = () => { localStorage.removeItem(MY_KEY); save(seed()) }
+
+// Smart slots: typical hourly demand (9h..15h) + live bookings on the slot
+const BASE = [2, 3, 3, 1, 0, 1, 1]
+export const slotLoad = (s: State, slot: string) =>
+  (BASE[Number(slot.slice(0, 2)) - 9] ?? 1) + s.tickets.filter(t => t.slot === slot && (t.status === 'waiting' || t.status === 'serving')).length

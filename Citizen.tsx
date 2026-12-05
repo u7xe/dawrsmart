@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { MY_KEY, Ticket, book, serving, slots, useStore, waiting } from './store'
-import { CATS } from './services'
+import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting } from './store'
+import { CATS, KW } from './services'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -18,6 +18,11 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
   const [step, setStep] = useState(0)
   const [svc, setSvc] = useState('')
   const [q, setQ] = useState('')
+  const st = useStore()
+  const loads = slots().map(sl => [sl, slotLoad(st, sl)] as [string, number])
+  const best = loads.reduce((a, b) => (b[1] < a[1] ? b : a))[0]
+  const dot = (n: number) => (n < 3 ? 'bg-green' : n < 5 ? 'bg-gold' : 'bg-red-400')
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const [ticked, setTicked] = useState<number[]>([])
   const [f, setF] = useState({ name: '', phone: '', slot: '' })
   const [err, setErr] = useState<Record<string, string>>({})
@@ -51,7 +56,7 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
           <h1 className="mb-5 text-2xl font-semibold">{t('c.s1')}</h1>
           <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-8 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
           {CATS.map(c => {
-            const list = SERVICES.filter(s => s.cat === c.id && t('s.' + s.id).toLowerCase().includes(q.trim().toLowerCase()))
+            const list = SERVICES.filter(s => s.cat === c.id && words.every(w => (t('s.' + s.id) + ' ' + (KW[s.id] ?? '')).toLowerCase().includes(w)))
             return list.length ? (
               <section key={c.id} className="mb-8">
                 <h2 className="mb-3 text-sm text-gold">{t('cat.' + c.id)}</h2>
@@ -92,7 +97,9 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
           <label className="block text-sm text-muted">{t('c.name')}<input className={field} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /><em className="mt-1 block text-xs not-italic text-red-300">{err.name}</em></label>
           <label className="block text-sm text-muted">{t('c.phone')}<input className={field} dir="ltr" inputMode="tel" placeholder="06 12 34 56 78" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" /><em className="mt-1 block text-xs not-italic text-red-300">{err.phone}</em></label>
           <div className="text-sm text-muted">{t('c.slot')}
-            <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7" dir="ltr">{slots().map(sl => <button key={sl} type="button" aria-pressed={f.slot === sl} onClick={() => setF({ ...f, slot: sl })} className={cx('h-10 rounded-lg border text-sm tabular-nums transition-colors', f.slot === sl ? 'border-gold bg-gold-tint text-gold' : 'border-line text-ink hover:bg-raise')}>{sl}</button>)}</div>
+            <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7" dir="ltr">{loads.map(([sl, n]) => <button key={sl} type="button" aria-pressed={f.slot === sl} onClick={() => setF({ ...f, slot: sl })} className={cx('relative h-10 rounded-lg border text-sm tabular-nums transition-colors', f.slot === sl ? 'border-gold bg-gold-tint text-gold' : 'border-line text-ink hover:bg-raise', sl === best && f.slot !== sl && 'border-green-dark')}>{sl}<span className={cx('absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full', dot(n))} /></button>)}</div>
+            <button type="button" onClick={() => setF({ ...f, slot: best })} className="mt-3 text-sm text-green hover:underline">{t('c.best', { n: best })}</button>
+            <p className="mt-1 text-xs text-muted/80">{t('c.legend')}</p>
             <em className="mt-1 block text-xs not-italic text-red-300">{err.slot}</em>
           </div>
           <div className="flex gap-3 pt-2"><Btn variant="ghost" onClick={() => setStep(1)}>{t('c.back')}</Btn><Btn onClick={submit}>{t('c.confirm')}</Btn></div>
@@ -108,6 +115,23 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
   const ahead = waiting(s).filter(x => x.num < ticket.num).length
   const avg = SERVICES.find(x => x.id === ticket.service)?.avg ?? 5
   const msg = ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
+  const [notif, setNotif] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'denied')
+  useEffect(() => {
+    document.title = ticket.status === 'serving' ? `#${ticket.num} ${t('t.serving')}` : `#${ticket.num} - ${ahead} ${t('t.ahead')}`
+    return () => { document.title = 'DawrSmart · دورك ذكي' }
+  }, [ticket.status, ticket.num, ahead])
+  useEffect(() => {
+    if (notif !== 'granted') return
+    if (ticket.status === 'serving') new Notification(`#${ticket.num}`, { body: t('t.serving') })
+    else if (ticket.status === 'waiting' && ahead <= 2) new Notification(`#${ticket.num}`, { body: `${ahead} ${t('t.ahead')}` })
+  }, [ticket.status, ahead, ticket.recalls, notif])
+  const ics = () => {
+    const [h, m] = ticket.slot.split(':').map(Number), d = new Date()
+    const st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
+    const f = (x: Date) => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DawrSmart//EN', 'BEGIN:VEVENT', `UID:${ticket.num}-${st.getTime()}@dawrsmart`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(st)}`, `DTEND:${f(new Date(st.getTime() + 1800000))}`, `SUMMARY:${t('s.' + ticket.service)} #${ticket.num}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = `dawrsmart-${ticket.num}.ics`; a.click()
+  }
   const url = `${location.origin}${location.pathname}#/citizen/${ticket.num}`
   return (
     <div>
@@ -129,7 +153,11 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
           <Stat label={t('t.wait')} value={<span key={ahead} className="pop inline-block">{ticket.status === 'waiting' ? ahead * avg : 0}<span className="text-base text-muted"> {t('t.min')}</span></span>} />
         </div>
       </Card>
-      <div className="mt-6 flex justify-center"><Btn variant="ghost" onClick={onNew}>{t('t.new')}</Btn></div>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        <Btn variant="ghost" onClick={ics}>{t('t.cal')}</Btn>
+        {typeof Notification !== 'undefined' && notif === 'default' && <Btn variant="ghost" onClick={() => Notification.requestPermission().then(setNotif)}>{t('t.notify')}</Btn>}
+        <Btn variant="ghost" onClick={onNew}>{t('t.new')}</Btn>
+      </div>
     </div>
   )
 }

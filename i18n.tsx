@@ -48,6 +48,10 @@ for (const c of CATS) T['cat.' + c.id] = c.n
 for (const s of SERVICES) T['s.' + s.id] = s.n
 for (const k in DOCS) T['doc.' + k] = DOCS[k]
 T['c.note'] = ['Requirements can vary by office. Confirm with your local administration.', 'Les pièces exigées peuvent varier selon le bureau. Confirmez auprès de votre administration.', 'قد تختلف الوثائق المطلوبة حسب المكتب. تأكد لدى إدارتك المحلية.']
+T['c.best'] = ['Pick the quietest slot ({n})', 'Choisir le créneau le plus calme ({n})', 'اختر أهدأ موعد ({n})']
+T['c.legend'] = ['Green is quiet, gold is busy, red is very busy.', 'Vert : calme, doré : chargé, rouge : très chargé.', 'الأخضر هادئ، الذهبي مزدحم، الأحمر مزدحم جداً.']
+T['t.notify'] = ['Notify me when it’s close', 'Me prévenir quand c’est bientôt', 'نبّهني عندما يقترب دوري']
+T['t.cal'] = ['Add to calendar', 'Ajouter au calendrier', 'أضف إلى التقويم']
 T['c.search'] = ['Search a service', 'Rechercher un service', 'ابحث عن خدمة']
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: (k: string, v?: Record<string, string | number>) => string; dir: 'rtl' | 'ltr' }

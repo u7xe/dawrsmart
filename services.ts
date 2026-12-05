@@ -70,3 +70,26 @@ export const SERVICES: Service[] = [
   { id: 'autoent', avg: 8, cat: 'biz', docs: ['cnie', 'bill', 'photos'], n: ['Auto-entrepreneur card', 'Carte d’auto-entrepreneur', 'بطاقة المقاول الذاتي'] },
   { id: 'tax', avg: 6, cat: 'biz', docs: ['taxId', 'request'], n: ['Tax certificate', 'Attestation fiscale', 'الشهادة الجبائية'] }
 ]
+
+// Search aliases (Darija / Arabic / French) so people find services in their own words
+export const KW: Record<string, string> = {
+  cnie: 'cin carte nationale بطاقة تعريف بطاقة وطنية كارت id تجديد renouvellement',
+  passport: 'passeport باسبور جواز سفر',
+  visa: 'visa فيزا تأشيرة schengen شنغن voyage سفر',
+  birth: 'naissance ازدياد عقد ازدياد copie acte',
+  marriage: 'mariage زواج عقد زواج',
+  death: 'décès deces وفاة موت mort',
+  legal: 'légalisation legalisation تصحيح الإمضاء امضاء signature',
+  copy: 'copie conforme مطابقة نسخة مطابقة للأصل légalisation',
+  criminal: 'casier judiciaire سجل عدلي bulletin',
+  electoral: 'élection vote انتخابات تسجيل لوائح انتخابية',
+  residence: 'résidence سكنى شهادة السكنى domicile adresse',
+  rsu: 'registre social سجل اجتماعي سجل السكان rsu',
+  aid: 'aide sociale دعم اجتماعي دعم مباشر منحة allocation',
+  amo: 'amo tadamon تضامن تغطية صحية راميد ramed assurance maladie',
+  scholarship: 'bourse منحة منحتي minhaty étudiant طالب',
+  license: 'permis conduire رخصة سياقة بيرمي',
+  carGrise: 'carte grise بطاقة رمادية سيارة voiture véhicule كارط كريز',
+  autoent: 'auto-entrepreneur مقاول ذاتي',
+  tax: 'impôt impot fiscal ضريبة جبائية attestation fiscale'
+}
