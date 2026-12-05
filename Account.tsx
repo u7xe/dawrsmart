@@ -7,7 +7,8 @@ export default function Account({ required }: { required?: boolean }) {
   const { t } = useI18n(); const user = useUser()
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [m, setM] = useState<Method>('email')
-  const [f, setF] = useState({ name: '', id: '', pw: '' })
+  const [f, setF] = useState({ name: '', cnie: '', id: '', pw: '' })
+  const methods: Method[] = mode === 'up' ? ['email', 'phone'] : ['email', 'cnie', 'phone']
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
@@ -15,10 +16,11 @@ export default function Account({ required }: { required?: boolean }) {
   const submit = async () => {
     setErr('')
     if (mode === 'up' && f.name.trim().split(/\s+/).filter(w => w.length > 1).length < 2) return setErr(t('c.eName'))
+    if (mode === 'up' && !valid('cnie', norm('cnie', f.cnie))) return setErr(t('u.eCnie'))
     if (!valid(m, norm(m, f.id))) return setErr(t('u.eId'))
     if (f.pw.length < 8) return setErr(t('u.pass8'))
     setBusy(true)
-    const r = mode === 'up' ? await register(m, f.id, f.name.trim(), f.pw) : await login(m, f.id, f.pw)
+    const r = mode === 'up' ? await register(f.name.trim(), f.cnie, m, f.id, f.pw) : await login(m, f.id, f.pw)
     setBusy(false)
     if (r === 'exists') setErr(t('u.eExists')); else if (r === 'invalid') setErr(t('u.eInvalid')); else if (!required) location.hash = '#/citizen'
   }
@@ -38,14 +40,16 @@ export default function Account({ required }: { required?: boolean }) {
     <div className="mx-auto max-w-md px-5 py-16">
       {required && <p className="mb-6 rounded-xl border border-gold/30 bg-gold-tint p-4 text-sm text-gold" role="status">{t('u.required')}</p>}
       <div className="mb-8 grid grid-cols-2 rounded-xl border border-line p-0.5 text-sm" role="tablist">
-        {(['in', 'up'] as const).map(k => <button key={k} role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setErr('') }} className={cx('h-10 rounded-[10px] transition-colors', mode === k ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{t(k === 'in' ? 'u.signin' : 'u.register')}</button>)}
+        {(['in', 'up'] as const).map(k => <button key={k} role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setErr(''); if (k === 'up' && m === 'cnie') setM('email') }} className={cx('h-10 rounded-[10px] transition-colors', mode === k ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{t(k === 'in' ? 'u.signin' : 'u.register')}</button>)}
       </div>
       <h1 className="text-2xl font-semibold">{t(mode === 'in' ? 'u.signin' : 'u.register')}</h1>
-      <div className="mt-6 flex flex-wrap gap-2" role="group" aria-label={t('u.method')}>
-        {(['email', 'cnie', 'phone'] as Method[]).map(k => <button key={k} aria-pressed={m === k} onClick={() => { setM(k); setErr('') }} className={cx('h-9 rounded-full border px-4 text-sm transition-colors', m === k ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{t('u.' + k)}</button>)}
+      <div className="mt-6 text-sm text-muted">{mode === 'up' ? t('u.contact') : t('u.method')}</div>
+      <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={t('u.method')}>
+        {methods.map(k => <button key={k} aria-pressed={m === k} onClick={() => { setM(k); setErr('') }} className={cx('h-9 rounded-full border px-4 text-sm transition-colors', m === k ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{t('u.' + k)}</button>)}
       </div>
       <div className="mt-6 space-y-5">
         {mode === 'up' && <label className="block text-sm text-muted">{t('c.name')}<input className={field} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /></label>}
+        {mode === 'up' && <label className="block text-sm text-muted">{t('u.id.cnie')}<input className={field} dir="ltr" value={f.cnie} onChange={e => setF({ ...f, cnie: e.target.value })} autoComplete="off" placeholder="AB123456" /></label>}
         <label className="block text-sm text-muted">{t('u.id.' + m)}<input className={field} dir="ltr" value={f.id} onChange={e => setF({ ...f, id: e.target.value })} inputMode={m === 'phone' ? 'tel' : m === 'email' ? 'email' : 'text'} autoComplete={m === 'email' ? 'email' : 'username'} placeholder={m === 'email' ? 'name@email.com' : m === 'cnie' ? 'AB123456' : '0612345678'} /></label>
         <label className="block text-sm text-muted">{t('u.pass')}<input className={field} type="password" dir="ltr" value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} onKeyDown={e => e.key === 'Enter' && submit()} /></label>
         <p className="min-h-[1.25rem] text-sm text-red-300" role="alert">{err}</p>
