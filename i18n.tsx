@@ -75,6 +75,13 @@ T['u.eInvalid'] = ['Wrong identifier or password.', 'Identifiant ou mot de passe
 T['u.hello'] = ['Hello', 'Bonjour', 'مرحباً']
 T['u.out'] = ['Sign out', 'Se déconnecter', 'تسجيل الخروج']
 T['u.hint'] = ['Your identifier is kept only as a one-way hash and your password is salted, both on this device.', 'Votre identifiant n’est conservé que sous forme de hash et votre mot de passe est salé, sur cet appareil.', 'يُحفظ معرّفك كبصمة لا رجعة فيها وكلمة السر مملّحة، على هذا الجهاز فقط.']
+T['c.searchOffice'] = ['Search your district', 'Rechercher votre arrondissement', 'قلب على المقاطعة ديالك']
+T['h.badge'] = ['Now covering all of Casablanca', 'Tout Casablanca est disponible', 'الدار البيضاء كاملة متوفرة']
+T['h.services'] = ['Services', 'Services', 'الخدمات']
+T['h.offices'] = ['Offices', 'Bureaux', 'المكاتب']
+T['h.langs'] = ['Languages', 'Langues', 'اللغات']
+T['h.how'] = ['How it works', 'Comment ça marche', 'كيفاش كيخدم']
+T['h.end'] = ['Ready to skip the long wait?', 'Prêt à éviter la longue attente ?', 'واجد باش تهنى من الانتظار الطويل؟']
 T['c.search'] = ['Search a service', 'Rechercher un service', 'ابحث عن خدمة']
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: (k: string, v?: Record<string, string | number>) => string; dir: 'rtl' | 'ltr' }

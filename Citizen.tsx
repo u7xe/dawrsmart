@@ -24,6 +24,8 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null)
   const [loc, setLoc] = useState<'idle' | 'busy' | 'denied'>('idle')
   const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
+  const [oq, setOq] = useState('')
+  const shown = offices.filter(o => (t('o.' + o.id) + ' ' + o.n.join(' ') + ' ' + t('city.' + o.city)).toLowerCase().includes(oq.trim().toLowerCase()))
   const locate = () => {
     if (!navigator.geolocation) { setLoc('denied'); return }
     setLoc('busy')
@@ -109,8 +111,9 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
           <p className="mb-6 mt-2 text-sm text-muted">{t('c.locNote')}</p>
           <Btn variant="ghost" disabled={loc === 'busy'} onClick={locate}>{loc === 'busy' ? '…' : t('c.useLoc')}</Btn>
           {loc === 'denied' && <p className="mt-3 text-sm text-gold">{t('c.locDenied')}</p>}
-          <div className="mt-6 space-y-2">
-            {offices.map(o => (
+          <input type="search" value={oq} onChange={e => setOq(e.target.value)} placeholder={t('c.searchOffice')} aria-label={t('c.searchOffice')} className="mt-4 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          <div className="mt-4 max-h-[26rem] space-y-2 overflow-y-auto pe-1">
+            {shown.map(o => (
               <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
                 <input type="radio" name="office" className="mt-1 h-5 w-5 accent-[#2BAA66]" checked={office === o.id} onChange={() => setOffice(o.id)} />
                 <span className="flex-1"><span className="block font-medium">{t('o.' + o.id)}</span><span className="block text-sm text-muted">{t('city.' + o.city)}{o.d != null ? `, ~${o.d} ${t('c.km')}` : ''}</span></span>

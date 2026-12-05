@@ -7,3 +7,11 @@ body { @apply bg-night text-ink font-sans; background-image: radial-gradient(60r
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(.96) } to { opacity: 1; transform: none } }
 .pop { animation: pop .45s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+body::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .06;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' fill='none' stroke='%23C8A35B'%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3C/svg%3E"); }
+.shine { background: linear-gradient(100deg, #EAF1EC 35%, #C8A35B 50%, #EAF1EC 65%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; padding-bottom: .1em; animation: shine 7s linear infinite; }
+@keyframes shine { from { background-position: 100% 0 } to { background-position: -150% 0 } }
+@keyframes rise { from { opacity: 0; transform: translateY(18px) } to { opacity: 1; transform: none } }
+.rise { animation: rise .7s ease-out both; }
+@keyframes float { 50% { transform: translateY(-8px) } }
+.float { animation: float 6s ease-in-out infinite; }
