@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 export type Lang = 'en' | 'fr' | 'ar' | 'zgh'
 const IDX: Record<Lang, number> = { en: 0, fr: 1, ar: 2, zgh: 1 }
 import { SERVICES, DOCS, CATS } from './services'
+import { OFFICES, CITIES } from './offices'
 export { SERVICES }
 
 // [English, Français, العربية]
@@ -52,6 +53,14 @@ T['c.best'] = ['Pick the quietest slot ({n})', 'Choisir le créneau le plus calm
 T['c.legend'] = ['Green is quiet, gold is busy, red is very busy.', 'Vert : calme, doré : chargé, rouge : très chargé.', 'الأخضر هادئ، الذهبي مزدحم، الأحمر مزدحم جداً.']
 T['t.notify'] = ['Notify me when it’s close', 'Me prévenir quand c’est bientôt', 'نبّهني عندما يقترب دوري']
 T['t.cal'] = ['Add to calendar', 'Ajouter au calendrier', 'أضف إلى التقويم']
+for (const c of CITIES) T['city.' + c.id] = c.n
+for (const o of OFFICES) T['o.' + o.id] = o.n
+T['c.s4'] = ['Choose your office', 'Choisir votre bureau', 'اختر مكتبك']
+T['c.useLoc'] = ['Find the nearest office', 'Trouver le bureau le plus proche', 'ابحث عن أقرب مكتب']
+T['c.locNote'] = ['Your location is used only on your device to sort offices. DawrSmart never sends or stores it.', 'Votre position sert uniquement sur votre appareil à trier les bureaux. DawrSmart ne l’envoie ni ne l’enregistre.', 'يُستعمل موقعك على جهازك فقط لترتيب المكاتب. لا تقوم دورك ذكي بإرساله ولا بتخزينه.']
+T['c.locDenied'] = ['Location unavailable. Choose your office below.', 'Position indisponible. Choisissez votre bureau ci-dessous.', 'الموقع غير متاح. اختر مكتبك من اللائحة.']
+T['c.km'] = ['km', 'km', 'كم']
+T['c.directions'] = ['Directions', 'Itinéraire', 'الاتجاهات']
 T['c.search'] = ['Search a service', 'Rechercher un service', 'ابحث عن خدمة']
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: (k: string, v?: Record<string, string | number>) => string; dir: 'rtl' | 'ltr' }

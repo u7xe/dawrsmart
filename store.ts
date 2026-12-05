@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 
 export type Status = 'waiting' | 'serving' | 'done' | 'skipped'
-export interface Ticket { num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; at: number }
+export interface Ticket { num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; at: number }
 export interface State { tickets: Ticket[]; nextNum: number }
 
 const KEY = 'dawrsmart:v1'
@@ -15,7 +15,7 @@ export const slots = () => Array.from({ length: 14 }, (_, i) => `${String(9 + Ma
 function seed(): State {
   const tickets: Ticket[] = NAMES.map((name, i) => ({
     num: 15 + i, service: SVC[i % 4], name, phone: `06${String(10000000 + i * 913471).slice(0, 8)}`,
-    slot: slots()[i], status: STAT[i], recalls: 0, at: Date.now() - (8 - i) * 600000
+    slot: slots()[i], status: STAT[i], recalls: 0, office: 'mediouna-commune', at: Date.now() - (8 - i) * 600000
   }))
   return { tickets, nextNum: 23 }
 }
@@ -51,9 +51,9 @@ export const serving = (s: State) => s.tickets.find(t => t.status === 'serving')
 export const waiting = (s: State) => s.tickets.filter(t => t.status === 'waiting').sort((a, b) => a.num - b.num)
 export const skipped = (s: State) => s.tickets.filter(t => t.status === 'skipped').sort((a, b) => a.num - b.num)
 
-export function book(service: string, name: string, phone: string, slot: string): Ticket {
+export function book(service: string, name: string, phone: string, slot: string, office?: string): Ticket {
   let t!: Ticket
-  mutate(s => { t = { num: s.nextNum++, service, name, phone, slot, status: 'waiting', recalls: 0, at: Date.now() }; s.tickets.push(t) })
+  mutate(s => { t = { num: s.nextNum++, service, name, phone, slot, status: 'waiting', recalls: 0, office, at: Date.now() }; s.tickets.push(t) })
   localStorage.setItem(MY_KEY, String(t.num))
   return t
 }

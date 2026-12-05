@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
 import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting } from './store'
 import { CATS, KW } from './services'
+import { OFFICES, km, mapsUrl } from './offices'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -18,6 +19,15 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
   const [step, setStep] = useState(0)
   const [svc, setSvc] = useState('')
   const [q, setQ] = useState('')
+  const [office, setOffice] = useState(OFFICES.length === 1 ? OFFICES[0].id : '')
+  const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null)
+  const [loc, setLoc] = useState<'idle' | 'busy' | 'denied'>('idle')
+  const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
+  const locate = () => {
+    if (!navigator.geolocation) { setLoc('denied'); return }
+    setLoc('busy')
+    navigator.geolocation.getCurrentPosition(p => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setLoc('idle') }, () => setLoc('denied'), { timeout: 10000, maximumAge: 300000 })
+  }
   const st = useStore()
   const loads = slots().map(sl => [sl, slotLoad(st, sl)] as [string, number])
   const best = loads.reduce((a, b) => (b[1] < a[1] ? b : a))[0]
@@ -27,7 +37,7 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
   const [f, setF] = useState({ name: '', phone: '', slot: '' })
   const [err, setErr] = useState<Record<string, string>>({})
   const docs = svc ? (SERVICES.find(x => x.id === svc)?.docs ?? []).map(d => t('doc.' + d)) : []
-  const steps = ['c.s1', 'c.s2', 'c.s3']
+  const steps = ['c.s1', 'c.s2', 'c.s4', 'c.s3']
 
   const submit = () => {
     const e: Record<string, string> = {}
@@ -35,7 +45,7 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot')
     setErr(e)
-    if (!Object.keys(e).length) onDone(book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot).num)
+    if (!Object.keys(e).length) onDone(book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office).num)
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 
@@ -46,7 +56,7 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
           <li key={k} className={cx('flex items-center gap-3', i <= step ? 'text-ink' : 'text-muted')}>
             <span className={cx('grid h-6 w-6 place-items-center rounded-full text-xs', i <= step ? 'bg-green-dark text-white' : 'border border-line')}>{i + 1}</span>
             <span className={cx(i !== step && 'hidden sm:inline')}>{t(k)}</span>
-            {i < 2 && <span className="h-px w-6 bg-line" />}
+            {i < 3 && <span className="h-px w-6 bg-line" />}
           </li>
         ))}
       </ol>
@@ -92,6 +102,25 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
       )}
 
       {step === 2 && (
+        <div>
+          <h1 className="text-2xl font-semibold">{t('c.s4')}</h1>
+          <p className="mb-6 mt-2 text-sm text-muted">{t('c.locNote')}</p>
+          <Btn variant="ghost" disabled={loc === 'busy'} onClick={locate}>{loc === 'busy' ? '…' : t('c.useLoc')}</Btn>
+          {loc === 'denied' && <p className="mt-3 text-sm text-gold">{t('c.locDenied')}</p>}
+          <div className="mt-6 space-y-2">
+            {offices.map(o => (
+              <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
+                <input type="radio" name="office" className="mt-1 h-5 w-5 accent-[#2BAA66]" checked={office === o.id} onChange={() => setOffice(o.id)} />
+                <span className="flex-1"><span className="block font-medium">{t('o.' + o.id)}</span><span className="block text-sm text-muted">{t('city.' + o.city)}{o.d != null ? `, ~${o.d} ${t('c.km')}` : ''}</span></span>
+                <a href={mapsUrl(o)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-sm text-green hover:underline">{t('c.directions')}</a>
+              </label>
+            ))}
+          </div>
+          <div className="mt-6 flex gap-3"><Btn variant="ghost" onClick={() => setStep(1)}>{t('c.back')}</Btn><Btn disabled={!office} onClick={() => setStep(3)}>{t('c.continue')}</Btn></div>
+        </div>
+      )}
+
+      {step === 3 && (
         <div className="space-y-5">
           <h1 className="text-2xl font-semibold">{t('c.s3')}</h1>
           <label className="block text-sm text-muted">{t('c.name')}<input className={field} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /><em className="mt-1 block text-xs not-italic text-red-300">{err.name}</em></label>
@@ -102,7 +131,7 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
             <p className="mt-1 text-xs text-muted/80">{t('c.legend')}</p>
             <em className="mt-1 block text-xs not-italic text-red-300">{err.slot}</em>
           </div>
-          <div className="flex gap-3 pt-2"><Btn variant="ghost" onClick={() => setStep(1)}>{t('c.back')}</Btn><Btn onClick={submit}>{t('c.confirm')}</Btn></div>
+          <div className="flex gap-3 pt-2"><Btn variant="ghost" onClick={() => setStep(2)}>{t('c.back')}</Btn><Btn onClick={submit}>{t('c.confirm')}</Btn></div>
         </div>
       )}
     </div>
@@ -132,6 +161,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
     const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DawrSmart//EN', 'BEGIN:VEVENT', `UID:${ticket.num}-${st.getTime()}@dawrsmart`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(st)}`, `DTEND:${f(new Date(st.getTime() + 1800000))}`, `SUMMARY:${t('s.' + ticket.service)} #${ticket.num}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = `dawrsmart-${ticket.num}.ics`; a.click()
   }
+  const office = OFFICES.find(o => o.id === ticket.office)
   const url = `${location.origin}${location.pathname}#/citizen/${ticket.num}`
   return (
     <div>
@@ -141,6 +171,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
             <div className="text-sm text-muted">{t('t.yours')} · {t('s.' + ticket.service)}</div>
             <div key={ticket.num} className="mt-2 text-7xl font-semibold tabular-nums text-gold">#{ticket.num}</div>
             <div className="mt-3 text-sm text-muted">{ticket.name} · <span dir="ltr">{ticket.slot}</span></div>
+            {office && <a href={mapsUrl(office)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-green hover:underline">{t('o.' + office.id)}, {t('c.directions')}</a>}
           </div>
           <div className="hidden text-center sm:block"><QR value={url} size={132} /><div className="mt-2 max-w-[132px] text-xs text-muted">{t('t.scan')}</div></div>
         </div>
