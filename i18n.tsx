@@ -55,6 +55,7 @@ T['c.locNote'] = ['Your location is used only on your device to sort offices. Da
 T['c.locDenied'] = ['Location unavailable. Choose your office below.', 'Position indisponible. Choisissez votre bureau ci-dessous.', 'الموقع غير متاح. اختر مكتبك من اللائحة.']
 T['c.km'] = ['km', 'km', 'كم']
 T['c.directions'] = ['Directions', 'Itinéraire', 'الاتجاهات']
+T['u.required'] = ['Please sign in to continue.', 'Connectez-vous pour continuer.', 'سجّل الدخول للمتابعة.']
 T['u.signin'] = ['Sign in', 'Se connecter', 'تسجيل الدخول']
 T['u.register'] = ['Create account', 'Créer un compte', 'إنشاء حساب']
 T['u.method'] = ['Sign-in method', 'Méthode de connexion', 'طريقة الدخول']

@@ -3,7 +3,7 @@ import { useI18n } from './i18n'
 import { Method, login, logout, norm, register, useUser, valid } from './auth'
 import { ALink, Btn, Card, cx } from './ui'
 
-export default function Account() {
+export default function Account({ required }: { required?: boolean }) {
   const { t } = useI18n(); const user = useUser()
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [m, setM] = useState<Method>('email')
@@ -20,7 +20,7 @@ export default function Account() {
     setBusy(true)
     const r = mode === 'up' ? await register(m, f.id, f.name.trim(), f.pw) : await login(m, f.id, f.pw)
     setBusy(false)
-    if (r === 'exists') setErr(t('u.eExists')); else if (r === 'invalid') setErr(t('u.eInvalid')); else location.hash = '#/citizen'
+    if (r === 'exists') setErr(t('u.eExists')); else if (r === 'invalid') setErr(t('u.eInvalid')); else if (!required) location.hash = '#/citizen'
   }
 
   if (user) return (
@@ -36,6 +36,7 @@ export default function Account() {
 
   return (
     <div className="mx-auto max-w-md px-5 py-16">
+      {required && <p className="mb-6 rounded-xl border border-gold/30 bg-gold-tint p-4 text-sm text-gold" role="status">{t('u.required')}</p>}
       <div className="mb-8 grid grid-cols-2 rounded-xl border border-line p-0.5 text-sm" role="tablist">
         {(['in', 'up'] as const).map(k => <button key={k} role="tab" aria-selected={mode === k} onClick={() => { setMode(k); setErr('') }} className={cx('h-10 rounded-[10px] transition-colors', mode === k ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{t(k === 'in' ? 'u.signin' : 'u.register')}</button>)}
       </div>
