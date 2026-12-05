@@ -9,6 +9,14 @@ export default function Landing() {
   const feats = [['f1', 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z'], ['f2', 'M9 12l2 2 4-4M7 3h8l4 4v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z'], ['f3', 'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z']]
   return (
     <>
+      <nav aria-label={t('h.quick')} className="border-b border-line bg-panel/60 backdrop-blur">
+        <div className="no-bar stagger mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-3">
+          {['residence', 'cnie', 'birth', 'legal'].map(id => (
+            <a key={id} href={`#/citizen/s-${id}`} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-raise px-4 py-2 text-sm hover:border-gold hover:text-gold">{t('s.' + id)}</a>
+          ))}
+          <a href="#/citizen/s-all" className="shrink-0 whitespace-nowrap rounded-full bg-green-dark px-4 py-2 text-sm text-white hover:bg-green">{t('h.all')}</a>
+        </div>
+      </nav>
       <section className="rise mx-auto grid max-w-6xl items-center gap-14 px-5 py-20 md:grid-cols-2 md:py-28">
         <div>
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold-tint px-4 py-1.5 text-sm text-gold"><span className="h-2 w-2 animate-pulse rounded-full bg-gold" />{t('h.badge')}</div>
@@ -37,7 +45,7 @@ export default function Landing() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-16">
-        <div className="grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3">
+        <div className="stagger grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3">
           {feats.map(([k, d]) => (
             <div key={k} className="bg-panel p-8 transition-colors hover:bg-raise">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#C8A35B" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>
@@ -49,7 +57,7 @@ export default function Landing() {
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-16">
         <h2 className="mb-8 text-center text-2xl font-semibold md:text-3xl">{t('h.how')}</h2>
-        <ol className="grid gap-4 md:grid-cols-4">
+        <ol className="stagger grid gap-4 md:grid-cols-4">
           {['c.s1', 'c.s2', 'c.s4', 'c.s3'].map((k, i) => (
             <li key={k} className="rounded-2xl border border-line bg-panel p-6 transition duration-300 hover:-translate-y-1 hover:border-green-dark">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-green-dark font-semibold text-white">{i + 1}</span>

@@ -8,17 +8,21 @@ import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
   const s = useStore()
-  const [mine, setMine] = useState<number | null>(() => { const v = id ?? localStorage.getItem(MY_KEY); return v ? Number(v) : null })
-  useEffect(() => { if (id) setMine(Number(id)) }, [id])
+  const pre = id?.startsWith('s-') ? id.slice(2) : ''
+  const read = () => { const v = pre ? null : id ?? localStorage.getItem(MY_KEY); return v ? Number(v) : null }
+  const [mine, setMine] = useState<number | null>(read)
+  useEffect(() => { setMine(read()) }, [id])
   const ticket = mine != null ? s.tickets.find(x => x.num === mine) : undefined
   const reset = () => { localStorage.removeItem(MY_KEY); setMine(null); if (id) location.hash = '#/citizen' }
-  return <div className="mx-auto max-w-2xl px-5 py-12">{ticket ? <Track ticket={ticket} onNew={reset} /> : <Wizard onDone={setMine} />}</div>
+  return <div className="mx-auto max-w-2xl px-5 py-12">{ticket ? <Track ticket={ticket} onNew={reset} /> : <Wizard key={pre} start={pre} onDone={n => { setMine(n); if (pre) location.hash = '#/citizen' }} />}</div>
 }
 
-function Wizard({ onDone }: { onDone: (n: number) => void }) {
+function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string }) {
+  const first = SERVICES.some(x => x.id === start) ? start : ''
+  const [cat, setCat] = useState('')
   const { t, lang } = useI18n()
-  const [step, setStep] = useState(0)
-  const [svc, setSvc] = useState('')
+  const [step, setStep] = useState(first ? 1 : 0)
+  const [svc, setSvc] = useState(first)
   const [q, setQ] = useState('')
   const [office, setOffice] = useState(OFFICES.length === 1 ? OFFICES[0].id : '')
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null)
@@ -68,15 +72,18 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
       {step === 0 && (
         <div>
           <h1 className="mb-5 text-2xl font-semibold">{t('c.s1')}</h1>
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-8 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
-          {CATS.map(c => {
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-4 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          <div className="no-bar mb-8 flex gap-2 overflow-x-auto">
+            {['', ...CATS.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', cat === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('cat.' + c) : t('h.all')}</button>)}
+          </div>
+          {CATS.filter(c => !cat || c.id === cat).map(c => {
             const list = SERVICES.filter(s => s.cat === c.id && words.every(w => (t('s.' + s.id) + ' ' + (KW[s.id] ?? '')).toLowerCase().includes(w)))
             return list.length ? (
               <section key={c.id} className="mb-8">
                 <h2 className="mb-3 text-sm text-gold">{t('cat.' + c.id)}</h2>
-                <div className="space-y-2">
+                <div className="stagger grid gap-3 sm:grid-cols-2">
                   {list.map(s => (
-                    <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition-colors hover:border-green-dark hover:bg-raise">
+                    <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition duration-200 hover:-translate-y-1 hover:border-green-dark hover:bg-raise hover:shadow-lg hover:shadow-green/10">
                       <span><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span></span>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cx('text-gold', lang === 'ar' && 'rotate-180')}><path d="M9 6l6 6-6 6" /></svg>
                     </button>
@@ -93,7 +100,7 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
           <h1 className="text-2xl font-semibold">{t('s.' + svc)}</h1>
           <p className="mt-2 text-muted">{t('c.hint')}</p>
           <p className="mb-6 mt-1 text-xs text-muted/80">{t('c.note')}</p>
-          <ul className="space-y-2">
+          <ul className="stagger space-y-2">
             {docs.map((d, i) => (
               <li key={i}><label className={cx('flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors', ticked.includes(i) ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
                 <input type="checkbox" className="h-5 w-5 accent-[#2BAA66]" checked={ticked.includes(i)} onChange={() => setTicked(x => x.includes(i) ? x.filter(y => y !== i) : [...x, i])} />{d}

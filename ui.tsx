@@ -4,12 +4,12 @@ import { Lang, useI18n } from './i18n'
 import { Status } from './store'
 
 export const cx = (...a: (string | false | undefined)[]) => a.filter(Boolean).join(' ')
-const base = 'inline-flex items-center justify-center gap-2 rounded-xl px-5 h-11 text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none'
+const base = 'inline-flex items-center justify-center gap-2 rounded-xl px-5 h-11 text-sm font-medium transition duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-[.98] disabled:opacity-40 disabled:pointer-events-none'
 const V = { primary: 'bg-green-dark text-white hover:bg-green', ghost: 'border border-line text-ink hover:bg-raise', gold: 'bg-gold text-night hover:brightness-110' }
 type VP = { variant?: keyof typeof V }
 export const Btn = ({ variant = 'primary', className, ...p }: ButtonHTMLAttributes<HTMLButtonElement> & VP) => <button className={cx(base, V[variant], className)} {...p} />
 export const ALink = ({ variant = 'primary', className, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & VP) => <a className={cx(base, V[variant], className)} {...p} />
-export const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cx('rounded-2xl border border-line bg-panel p-6', className)}>{children}</div>
+export const Card = ({ children, className }: { children: ReactNode; className?: string }) => <div className={cx('rounded-2xl border border-line bg-gradient-to-b from-raise/60 to-panel p-6 shadow-lg shadow-black/20 transition-colors duration-300 hover:border-green-dark/60', className)}>{children}</div>
 
 const BADGE: Record<Status, string> = { waiting: 'bg-gold/10 text-gold', serving: 'bg-green/15 text-green', done: 'bg-white/5 text-muted', skipped: 'bg-red-400/10 text-red-300' }
 export const Badge = ({ s }: { s: Status }) => { const { t } = useI18n(); return <span className={cx('rounded-full px-2.5 py-1 text-xs font-medium', BADGE[s])}>{t('st.' + s)}</span> }

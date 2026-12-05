@@ -32,7 +32,9 @@ export default function App() {
         <nav className="flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">{NAV.map(n => <a key={n} href={`#/${n}`} className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm', page === n ? 'bg-raise text-ink' : 'text-muted')}>{t('nav.' + n)}</a>)}</nav>
       </header>
       <main className="flex-1">
+        <div key={page} className="rise">
         {!user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
+        </div>
       </main>
       {!isLive && <footer className="border-t border-line py-6 text-center text-xs text-muted">{t('foot')}</footer>}
     </div>

@@ -82,6 +82,8 @@ T['h.offices'] = ['Offices', 'Bureaux', 'المكاتب']
 T['h.langs'] = ['Languages', 'Langues', 'اللغات']
 T['h.how'] = ['How it works', 'Comment ça marche', 'كيفاش كيخدم']
 T['h.end'] = ['Ready to skip the long wait?', 'Prêt à éviter la longue attente ?', 'واجد باش تهنى من الانتظار الطويل؟']
+T['h.all'] = ['All services', 'Tous les services', 'جميع الخدمات']
+T['h.quick'] = ['Quick access', 'Accès rapide', 'وصول سريع']
 T['c.search'] = ['Search a service', 'Rechercher un service', 'ابحث عن خدمة']
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: (k: string, v?: Record<string, string | number>) => string; dir: 'rtl' | 'ltr' }

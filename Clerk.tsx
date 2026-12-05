@@ -11,7 +11,7 @@ export default function Clerk() {
     <div className="mx-auto max-w-6xl px-5 py-12">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-2xl font-semibold">{t('k.title')}</h1>
-        <div className="flex gap-10"><Stat label={t('k.waiting')} value={wait.length} tone="gold" /><Stat label={t('k.served')} value={served} tone="green" /></div>
+        <div className="stagger flex gap-3"><Card className="min-w-[8rem] !p-4 text-center"><Stat label={t('k.waiting')} value={wait.length} tone="gold" /></Card><Card className="min-w-[8rem] !p-4 text-center"><Stat label={t('k.served')} value={served} tone="green" /></Card></div>
       </div>
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-2">
