@@ -22,6 +22,8 @@ export const DOCS: Record<string, L3> = {
   resCert: ['Residence certificate', 'Certificat de résidence', 'شهادة السكنى'],
   passOld: ['Previous passport (if any)', 'Ancien passeport (le cas échéant)', 'جواز السفر السابق (إن وجد)'],
   passport: ['Valid passport', 'Passeport valide', 'جواز سفر ساري المفعول'],
+  photos4: ['Four ID photos (3.5 x 4.5 cm)', 'Quatre photos d’identité (3,5 x 4,5 cm)', '4 صور شخصية (3.5 × 4.5 سم)'],
+  photo1: ['One recent ID photo (3.5 x 4.5 cm)', 'Une photo d’identité récente (3,5 x 4,5 cm)', 'صورة شخصية حديثة (3.5 × 4.5 سم)'],
   stamp: ['Tax stamp', 'Timbre fiscal', 'طابع جبائي'],
   bank: ['Bank statements (last 3 months)', 'Relevés bancaires (3 derniers mois)', 'كشوف الحساب البنكي (آخر 3 أشهر)'],
   work: ['Work certificate or business proof', 'Attestation de travail ou justificatif d’activité', 'شهادة العمل أو ما يثبت النشاط'],
@@ -50,8 +52,8 @@ export const DOCS: Record<string, L3> = {
 
 export interface Service { id: string; avg: number; cat: string; docs: string[]; n: L3 }
 export const SERVICES: Service[] = [
-  { id: 'cnie', avg: 9, cat: 'id', docs: ['cnieOld', 'birthExt', 'photos', 'resCert'], n: ['National ID (CNIE), new or renewal', 'Carte nationale (CNIE), nouvelle ou renouvellement', 'البطاقة الوطنية (جديدة أو تجديد)'] },
-  { id: 'passport', avg: 12, cat: 'id', docs: ['cnie', 'photos', 'stamp', 'passOld'], n: ['Passport', 'Passeport', 'جواز السفر'] },
+  { id: 'cnie', avg: 9, cat: 'id', docs: ['cnieOld', 'birthExt', 'photos4', 'resCert', 'stamp'], n: ['National ID (CNIE), new or renewal', 'Carte nationale (CNIE), nouvelle ou renouvellement', 'البطاقة الوطنية (جديدة أو تجديد)'] },
+  { id: 'passport', avg: 12, cat: 'id', docs: ['cnie', 'photo1', 'stamp', 'passOld'], n: ['Passport', 'Passeport', 'جواز السفر'] },
   { id: 'visa', avg: 15, cat: 'id', docs: ['passport', 'photos', 'bank', 'work', 'travelIns', 'booking'], n: ['Visa application file', 'Dossier de visa', 'ملف طلب التأشيرة'] },
   { id: 'birth', avg: 4, cat: 'civil', docs: ['cnie', 'family', 'request'], n: ['Birth certificate copy', 'Copie d’acte de naissance', 'نسخة من عقد الازدياد'] },
   { id: 'marriage', avg: 8, cat: 'civil', docs: ['marriage', 'spouseId'], n: ['Marriage certificate', 'Acte de mariage', 'عقد الزواج (نسخة)'] },

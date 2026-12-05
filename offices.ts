@@ -4,7 +4,9 @@ type L3 = [string, string, string] // [English, Français, العربية]
 // To add a city or office, add one entry below. Nothing else needs to change.
 export const CITIES = [
   { id: 'casablanca', lat: 33.57, lng: -7.59, n: ['Casablanca', 'Casablanca', 'الدار البيضاء'] as L3 },
-  { id: 'mediouna', lat: 33.45, lng: -7.51, n: ['Mediouna', 'Médiouna', 'مديونة'] as L3 }
+  { id: 'mediouna', lat: 33.45, lng: -7.51, n: ['Mediouna', 'Médiouna', 'مديونة'] as L3 },
+  { id: 'mohammedia', lat: 33.69, lng: -7.38, n: ['Mohammedia', 'Mohammedia', 'المحمدية'] as L3 },
+  { id: 'nouaceur', lat: 33.37, lng: -7.58, n: ['Nouaceur', 'Nouaceur', 'النواصر'] as L3 }
 ]
 
 export interface Office { id: string; city: string; lat: number; lng: number; q: string; n: L3 }
@@ -25,6 +27,22 @@ export const OFFICES: Office[] = [
   { id: 'casa-mers-sultan', city: 'casablanca', lat: 33.575, lng: -7.605, q: 'Arrondissement Mers Sultan Casablanca', n: ['Mers Sultan District', 'Arrondissement Mers Sultan', 'مقاطعة مرس السلطان'] },
   { id: 'casa-moulay-rachid', city: 'casablanca', lat: 33.56, lng: -7.54, q: 'Arrondissement Moulay Rachid Casablanca', n: ['Moulay Rachid District', 'Arrondissement Moulay Rachid', 'مقاطعة مولاي رشيد'] },
   { id: 'casa-sidi-othmane', city: 'casablanca', lat: 33.55, lng: -7.555, q: 'Arrondissement Sidi Othmane Casablanca', n: ['Sidi Othmane District', 'Arrondissement Sidi Othmane', 'مقاطعة سيدي عثمان'] },
+  { id: 'mechouar', city: 'casablanca', lat: 33.576, lng: -7.61, q: 'Commune Mechouar casablanca', n: ['Mechouar Commune', 'Commune de Mechouar', 'جماعة المشور'] },
+  { id: 'mohammedia-ville', city: 'mohammedia', lat: 33.686, lng: -7.383, q: 'Commune Mohammedia mohammedia', n: ['Mohammedia Commune', 'Commune de Mohammedia', 'جماعة المحمدية'] },
+  { id: 'ain-harrouda', city: 'mohammedia', lat: 33.637, lng: -7.448, q: 'Commune Ain Harrouda mohammedia', n: ['Ain Harrouda Commune', 'Commune de Ain Harrouda', 'جماعة عين حرودة'] },
+  { id: 'bni-yakhlef', city: 'mohammedia', lat: 33.665, lng: -7.3, q: 'Commune Bni Yakhlef mohammedia', n: ['Bni Yakhlef Commune', 'Commune de Bni Yakhlef', 'جماعة بني يخلف'] },
+  { id: 'ech-challalate', city: 'mohammedia', lat: 33.63, lng: -7.42, q: 'Commune Echallalate mohammedia', n: ['Echallalate Commune', 'Commune de Echallalate', 'جماعة الشلالات'] },
+  { id: 'sidi-moussa-ben-ali', city: 'mohammedia', lat: 33.6, lng: -7.32, q: 'Commune Sidi Moussa Ben Ali mohammedia', n: ['Sidi Moussa Ben Ali Commune', 'Commune de Sidi Moussa Ben Ali', 'جماعة سيدي موسى بن علي'] },
+  { id: 'sidi-moussa-majdoub', city: 'mohammedia', lat: 33.705, lng: -7.33, q: 'Commune Sidi Moussa El Majdoub mohammedia', n: ['Sidi Moussa El Majdoub Commune', 'Commune de Sidi Moussa El Majdoub', 'جماعة سيدي موسى المجدوب'] },
+  { id: 'bouskoura', city: 'nouaceur', lat: 33.449, lng: -7.649, q: 'Commune Bouskoura nouaceur', n: ['Bouskoura Commune', 'Commune de Bouskoura', 'جماعة بوسكورة'] },
+  { id: 'dar-bouazza', city: 'nouaceur', lat: 33.515, lng: -7.815, q: 'Commune Dar Bouazza nouaceur', n: ['Dar Bouazza Commune', 'Commune de Dar Bouazza', 'جماعة دار بوعزة'] },
+  { id: 'nouaceur-ville', city: 'nouaceur', lat: 33.367, lng: -7.58, q: 'Commune Nouaceur nouaceur', n: ['Nouaceur Commune', 'Commune de Nouaceur', 'جماعة النواصر'] },
+  { id: 'oulad-azzouz', city: 'nouaceur', lat: 33.46, lng: -7.75, q: 'Commune Oulad Azzouz nouaceur', n: ['Oulad Azzouz Commune', 'Commune de Oulad Azzouz', 'جماعة أولاد عزوز'] },
+  { id: 'oulad-salah', city: 'nouaceur', lat: 33.42, lng: -7.6, q: 'Commune Oulad Salah nouaceur', n: ['Oulad Salah Commune', 'Commune de Oulad Salah', 'جماعة أولاد صالح'] },
+  { id: 'tit-mellil', city: 'mediouna', lat: 33.553, lng: -7.486, q: 'Commune Tit Mellil mediouna', n: ['Tit Mellil Commune', 'Commune de Tit Mellil', 'جماعة تيط مليل'] },
+  { id: 'lahraouyine', city: 'mediouna', lat: 33.53, lng: -7.53, q: 'Commune Lahraouyine mediouna', n: ['Lahraouyine Commune', 'Commune de Lahraouyine', 'جماعة الهراويين'] },
+  { id: 'majjatia', city: 'mediouna', lat: 33.47, lng: -7.58, q: 'Commune Al Majjatia Oulad Taleb mediouna', n: ['Al Majjatia Oulad Taleb Commune', 'Commune de Al Majjatia Oulad Taleb', 'جماعة المجاطية أولاد الطالب'] },
+  { id: 'sidi-hajjaj', city: 'mediouna', lat: 33.48, lng: -7.43, q: 'Commune Sidi Hajjaj Oued Hassar mediouna', n: ['Sidi Hajjaj Oued Hassar Commune', 'Commune de Sidi Hajjaj Oued Hassar', 'جماعة سيدي حجاج واد حصار'] },
   { id: 'mediouna-commune', city: 'mediouna', lat: 33.45, lng: -7.51, q: 'Commune de Médiouna', n: ['Mediouna Commune Hall', 'Commune de Médiouna', 'جماعة مديونة'] }
 ]
 

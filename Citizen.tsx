@@ -3,7 +3,8 @@ import { SERVICES, useI18n } from './i18n'
 import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting } from './store'
 import { CATS, KW } from './services'
 import { useUser } from './auth'
-import { OFFICES, km, mapsUrl } from './offices'
+import { CITIES, OFFICES, km, mapsUrl } from './offices'
+import { FEES, LABEL, NOTES } from './info'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -29,7 +30,10 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const [loc, setLoc] = useState<'idle' | 'busy' | 'denied'>('idle')
   const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
   const [oq, setOq] = useState('')
-  const shown = offices.filter(o => (t('o.' + o.id) + ' ' + o.n.join(' ') + ' ' + t('city.' + o.city)).toLowerCase().includes(oq.trim().toLowerCase()))
+  const [area, setArea] = useState('')
+  const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
+  const chosen = OFFICES.find(o => o.id === office)
+  const shown = offices.filter(o => (!area || o.city === area) && (t('o.' + o.id) + ' ' + o.n.join(' ') + ' ' + t('city.' + o.city)).toLowerCase().includes(oq.trim().toLowerCase()))
   const locate = () => {
     if (!navigator.geolocation) { setLoc('denied'); return }
     setLoc('busy')
@@ -99,7 +103,11 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
         <div>
           <h1 className="text-2xl font-semibold">{t('s.' + svc)}</h1>
           <p className="mt-2 text-muted">{t('c.hint')}</p>
-          <p className="mb-6 mt-1 text-xs text-muted/80">{t('c.note')}</p>
+          <p className="mb-4 mt-1 text-xs text-muted/80">{t('c.note')}</p>
+          <div className="mb-6 rounded-xl border border-gold/30 bg-gold-tint p-4 text-sm text-gold">
+            <div className="font-medium">{LABEL.fee[li]}: {(FEES[svc] ?? LABEL.ask)[li]}</div>
+            {NOTES[svc] && <p className="mt-2 leading-relaxed">{NOTES[svc][li]}</p>}
+          </div>
           <ul className="stagger space-y-2">
             {docs.map((d, i) => (
               <li key={i}><label className={cx('flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors', ticked.includes(i) ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
@@ -119,6 +127,10 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
           <Btn variant="ghost" disabled={loc === 'busy'} onClick={locate}>{loc === 'busy' ? '…' : t('c.useLoc')}</Btn>
           {loc === 'denied' && <p className="mt-3 text-sm text-gold">{t('c.locDenied')}</p>}
           <input type="search" value={oq} onChange={e => setOq(e.target.value)} placeholder={t('c.searchOffice')} aria-label={t('c.searchOffice')} className="mt-4 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          <p className="mt-4 text-sm text-muted">{LABEL.live[li]}</p>
+          <div className="no-bar mt-3 flex gap-2 overflow-x-auto">
+            {['', ...CITIES.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={area === c} onClick={() => setArea(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', area === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('city.' + c) : LABEL.all[li]}</button>)}
+          </div>
           <div className="mt-4 max-h-[26rem] space-y-2 overflow-y-auto pe-1">
             {shown.map(o => (
               <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
@@ -128,6 +140,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
               </label>
             ))}
           </div>
+          {chosen && <div className="pop mt-4 rounded-xl border border-green-dark bg-green-tint p-4 text-sm" role="status"><span className="text-muted">{LABEL.go[li]}: </span><span className="font-medium">{t('o.' + chosen.id)}</span>{NOTES[svc] && <p className="mt-2 text-gold">{NOTES[svc][li]}</p>}</div>}
           <div className="mt-6 flex gap-3"><Btn variant="ghost" onClick={() => setStep(1)}>{t('c.back')}</Btn><Btn disabled={!office} onClick={() => setStep(3)}>{t('c.continue')}</Btn></div>
         </div>
       )}
