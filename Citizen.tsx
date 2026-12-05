@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
 import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
 import { CATS, KW } from './services'
-import { useUser } from './auth'
+import { useSession } from './session'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
 import { CROWD, CROWD_STYLE, FEES, FILE, HEAD, LABEL, LATE, MORE, NOTES, PRIO, WHERE } from './info'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
@@ -47,8 +47,8 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const dot = (n: number) => (n < 3 ? 'bg-green' : n < 5 ? 'bg-gold' : 'bg-red-400')
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const [ticked, setTicked] = useState<number[]>([])
-  const user = useUser()
-  const [f, setF] = useState({ name: user?.name ?? '', phone: '', slot: '' })
+  const user = useSession()
+  const [f, setF] = useState({ name: user ? `${user.firstName} ${user.lastName}` : '', phone: user?.phone ?? '', slot: '' })
   const [err, setErr] = useState<Record<string, string>>({})
   const docs = svc ? (SERVICES.find(x => x.id === svc)?.docs ?? []).map(d => t('doc.' + d)) : []
   const keys = SERVICES.find(x => x.id === svc)?.docs ?? []
