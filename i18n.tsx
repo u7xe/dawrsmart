@@ -4,6 +4,7 @@ export type Lang = 'en' | 'fr' | 'ar' | 'zgh'
 const IDX: Record<Lang, number> = { en: 0, fr: 1, ar: 2, zgh: 1 }
 import { SERVICES, DOCS, CATS } from './services'
 import { OFFICES, CITIES } from './offices'
+import { Z } from './zgh'
 export { SERVICES }
 
 // [English, Français, العربية]
@@ -38,13 +39,6 @@ const T: Record<string, [string, string, string]> = {
   'foot': ['Demo mode — data stays in this browser.', 'Mode démo — les données restent dans ce navigateur.', 'وضع العرض — تبقى البيانات في هذا المتصفح.'],
 }
 
-// Tamazight (Tifinagh): DRAFT. Missing keys fall back to French. Native-speaker review needed.
-const Z: Record<string, string> = {
-  'nav.citizen': 'ⴰⵎⵡⴰⵟⵏ', 'nav.clerk': 'ⴰⵎⵡⴰⴹⴼ', 'nav.verify': 'ⵜⵉⵡⵔⵇⵉⵏ', 'nav.analytics': 'ⵉⵙⵜⴰⵜⵉⵙⵜⵉⴽⵏ',
-  'hero.title': 'ⴷⴰⵡⵔ ⵏⵏⴽ ⴳ ⵡⴰⴽⵓⴷ ⵏⵏⴽ', 'cta.book': 'ⵃⵊⵣ ⴰⵎⵓⵄⴷ',
-  'c.s1': 'ⴼⵔⵏ ⵜⴰⵅⴷⵎⵉⵜ', 'c.back': 'ⵓⵖⴰⵍ', 'c.continue': 'ⴽⵎⵎⵍ', 'c.name': 'ⵉⵙⵎ ⵉⴽⵎⵍⵏ', 'c.phone': 'ⵜⵉⵍⵉⴼⵓⵏ',
-  't.yours': 'ⵜⵉⴽⵉⵜ ⵏⵏⴽ', 't.min': 'ⴷⵇ', 'st.waiting': 'ⴰⵏⵜⵟⴰⵔ', 'st.done': 'ⵉⵙⴽⵎⵍ'
-}
 for (const c of CATS) T['cat.' + c.id] = c.n
 for (const s of SERVICES) T['s.' + s.id] = s.n
 for (const k in DOCS) T['doc.' + k] = DOCS[k]
@@ -61,6 +55,23 @@ T['c.locNote'] = ['Your location is used only on your device to sort offices. Da
 T['c.locDenied'] = ['Location unavailable. Choose your office below.', 'Position indisponible. Choisissez votre bureau ci-dessous.', 'الموقع غير متاح. اختر مكتبك من اللائحة.']
 T['c.km'] = ['km', 'km', 'كم']
 T['c.directions'] = ['Directions', 'Itinéraire', 'الاتجاهات']
+T['u.signin'] = ['Sign in', 'Se connecter', 'تسجيل الدخول']
+T['u.register'] = ['Create account', 'Créer un compte', 'إنشاء حساب']
+T['u.method'] = ['Sign-in method', 'Méthode de connexion', 'طريقة الدخول']
+T['u.email'] = ['Email', 'E-mail', 'البريد الإلكتروني']
+T['u.cnie'] = ['National ID', 'CNIE', 'البطاقة الوطنية']
+T['u.phone'] = ['Phone', 'Téléphone', 'الهاتف']
+T['u.id.email'] = ['Email address', 'Adresse e-mail', 'عنوان البريد الإلكتروني']
+T['u.id.cnie'] = ['National ID number (CNIE)', 'Numéro de CNIE', 'رقم البطاقة الوطنية']
+T['u.id.phone'] = ['Phone number', 'Numéro de téléphone', 'رقم الهاتف']
+T['u.pass'] = ['Password', 'Mot de passe', 'كلمة السر']
+T['u.pass8'] = ['At least 8 characters.', '8 caractères minimum.', '8 أحرف على الأقل.']
+T['u.eId'] = ['This identifier is not valid.', 'Cet identifiant n’est pas valide.', 'هذا المعرّف غير صالح.']
+T['u.eExists'] = ['An account already exists. Sign in instead.', 'Un compte existe déjà. Connectez-vous.', 'الحساب موجود مسبقاً. سجّل الدخول.']
+T['u.eInvalid'] = ['Wrong identifier or password.', 'Identifiant ou mot de passe incorrect.', 'المعرّف أو كلمة السر غير صحيحة.']
+T['u.hello'] = ['Hello', 'Bonjour', 'مرحباً']
+T['u.out'] = ['Sign out', 'Se déconnecter', 'تسجيل الخروج']
+T['u.hint'] = ['Your identifier is kept only as a one-way hash and your password is salted, both on this device.', 'Votre identifiant n’est conservé que sous forme de hash et votre mot de passe est salé, sur cet appareil.', 'يُحفظ معرّفك كبصمة لا رجعة فيها وكلمة السر مملّحة، على هذا الجهاز فقط.']
 T['c.search'] = ['Search a service', 'Rechercher un service', 'ابحث عن خدمة']
 
 interface Ctx { lang: Lang; setLang: (l: Lang) => void; t: (k: string, v?: Record<string, string | number>) => string; dir: 'rtl' | 'ltr' }

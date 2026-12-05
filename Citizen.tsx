@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
 import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting } from './store'
 import { CATS, KW } from './services'
+import { useUser } from './auth'
 import { OFFICES, km, mapsUrl } from './offices'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
@@ -34,7 +35,8 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
   const dot = (n: number) => (n < 3 ? 'bg-green' : n < 5 ? 'bg-gold' : 'bg-red-400')
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const [ticked, setTicked] = useState<number[]>([])
-  const [f, setF] = useState({ name: '', phone: '', slot: '' })
+  const user = useUser()
+  const [f, setF] = useState({ name: user?.name ?? '', phone: '', slot: '' })
   const [err, setErr] = useState<Record<string, string>>({})
   const docs = svc ? (SERVICES.find(x => x.id === svc)?.docs ?? []).map(d => t('doc.' + d)) : []
   const steps = ['c.s1', 'c.s2', 'c.s4', 'c.s3']
@@ -45,7 +47,7 @@ function Wizard({ onDone }: { onDone: (n: number) => void }) {
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot')
     setErr(e)
-    if (!Object.keys(e).length) onDone(book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office).num)
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office).then(tk => onDone(tk.num))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 

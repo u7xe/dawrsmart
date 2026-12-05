@@ -1,5 +1,5 @@
 import { useI18n } from './i18n'
-import { nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting } from './store'
+import { nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
 
 export default function Clerk() {
@@ -35,7 +35,7 @@ export default function Clerk() {
           </table></div>
         </Card>
       </div>
-      <div className="mt-8 text-center"><button onClick={resetDemo} className="text-sm text-muted hover:text-ink">{t('k.reset')}</button></div>
+      {!isLive && <div className="mt-8 text-center"><button onClick={resetDemo} className="text-sm text-muted hover:text-ink">{t('k.reset')}</button></div>}
     </div>
   )
 }
