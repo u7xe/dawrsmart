@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react'
+import { SERVICES, useI18n } from './i18n'
+import { MY_KEY, Ticket, book, serving, slots, useStore, waiting } from './store'
+import { Badge, Btn, Card, QR, Stat, cx } from './ui'
+
+export default function Citizen({ id }: { id?: string }) {
+  const s = useStore()
+  const [mine, setMine] = useState<number | null>(() => { const v = id ?? localStorage.getItem(MY_KEY); return v ? Number(v) : null })
+  useEffect(() => { if (id) setMine(Number(id)) }, [id])
+  const ticket = mine != null ? s.tickets.find(x => x.num === mine) : undefined
+  const reset = () => { localStorage.removeItem(MY_KEY); setMine(null); if (id) location.hash = '#/citizen' }
+  return <div className="mx-auto max-w-2xl px-5 py-12">{ticket ? <Track ticket={ticket} onNew={reset} /> : <Wizard onDone={setMine} />}</div>
+}
+
+function Wizard({ onDone }: { onDone: (n: number) => void }) {
+  const { t, lang } = useI18n()
+  const [step, setStep] = useState(0)
+  const [svc, setSvc] = useState('')
+  const [ticked, setTicked] = useState<number[]>([])
+  const [f, setF] = useState({ name: '', phone: '', slot: '' })
+  const [err, setErr] = useState<Record<string, string>>({})
+  const docs = svc ? t('d.' + svc).split('|') : []
+  const steps = ['c.s1', 'c.s2', 'c.s3']
+
+  const submit = () => {
+    const e: Record<string, string> = {}
+    if (f.name.trim().split(/\s+/).filter(w => w.length > 1).length < 2) e.name = t('c.eName')
+    if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
+    if (!f.slot) e.slot = t('c.eSlot')
+    setErr(e)
+    if (!Object.keys(e).length) onDone(book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot).num)
+  }
+  const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
+
+  return (
+    <div>
+      <ol className="mb-10 flex items-center gap-3 text-sm">
+        {steps.map((k, i) => (
+          <li key={k} className={cx('flex items-center gap-3', i <= step ? 'text-ink' : 'text-muted')}>
+            <span className={cx('grid h-6 w-6 place-items-center rounded-full text-xs', i <= step ? 'bg-green-dark text-white' : 'border border-line')}>{i + 1}</span>
+            <span className={cx(i !== step && 'hidden sm:inline')}>{t(k)}</span>
+            {i < 2 && <span className="h-px w-6 bg-line" />}
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 && (
+        <div className="space-y-3">
+          <h1 className="mb-6 text-2xl font-semibold">{t('c.s1')}</h1>
+          {SERVICES.map(s => (
+            <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition-colors hover:border-green-dark hover:bg-raise">
+              <span><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span></span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cx('text-gold', lang === 'ar' && 'rotate-180')}><path d="M9 6l6 6-6 6" /></svg>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {step === 1 && (
+        <div>
+          <h1 className="text-2xl font-semibold">{t('s.' + svc)}</h1>
+          <p className="mb-6 mt-2 text-muted">{t('c.hint')}</p>
+          <ul className="space-y-2">
+            {docs.map((d, i) => (
+              <li key={i}><label className={cx('flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors', ticked.includes(i) ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
+                <input type="checkbox" className="h-5 w-5 accent-[#2BAA66]" checked={ticked.includes(i)} onChange={() => setTicked(x => x.includes(i) ? x.filter(y => y !== i) : [...x, i])} />{d}
+              </label></li>
+            ))}
+          </ul>
+          <p className="mt-4 h-5 text-sm text-gold">{ticked.length < docs.length ? t('c.allDocs') : ''}</p>
+          <div className="mt-4 flex gap-3"><Btn variant="ghost" onClick={() => setStep(0)}>{t('c.back')}</Btn><Btn disabled={ticked.length < docs.length} onClick={() => setStep(2)}>{t('c.continue')}</Btn></div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div className="space-y-5">
+          <h1 className="text-2xl font-semibold">{t('c.s3')}</h1>
+          <label className="block text-sm text-muted">{t('c.name')}<input className={field} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /><em className="mt-1 block text-xs not-italic text-red-300">{err.name}</em></label>
+          <label className="block text-sm text-muted">{t('c.phone')}<input className={field} dir="ltr" inputMode="tel" placeholder="06 12 34 56 78" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" /><em className="mt-1 block text-xs not-italic text-red-300">{err.phone}</em></label>
+          <div className="text-sm text-muted">{t('c.slot')}
+            <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7" dir="ltr">{slots().map(sl => <button key={sl} type="button" aria-pressed={f.slot === sl} onClick={() => setF({ ...f, slot: sl })} className={cx('h-10 rounded-lg border text-sm tabular-nums transition-colors', f.slot === sl ? 'border-gold bg-gold-tint text-gold' : 'border-line text-ink hover:bg-raise')}>{sl}</button>)}</div>
+            <em className="mt-1 block text-xs not-italic text-red-300">{err.slot}</em>
+          </div>
+          <div className="flex gap-3 pt-2"><Btn variant="ghost" onClick={() => setStep(1)}>{t('c.back')}</Btn><Btn onClick={submit}>{t('c.confirm')}</Btn></div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
+  const { t } = useI18n(); const s = useStore()
+  const cur = serving(s)
+  const ahead = waiting(s).filter(x => x.num < ticket.num).length
+  const avg = SERVICES.find(x => x.id === ticket.service)?.avg ?? 5
+  const msg = ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
+  const url = `${location.origin}${location.pathname}#/citizen/${ticket.num}`
+  return (
+    <div>
+      <Card className={cx('pop !p-8', ticket.status === 'serving' && '!border-green-dark')}>
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <div className="text-sm text-muted">{t('t.yours')} · {t('s.' + ticket.service)}</div>
+            <div key={ticket.num} className="mt-2 text-7xl font-semibold tabular-nums text-gold">#{ticket.num}</div>
+            <div className="mt-3 text-sm text-muted">{ticket.name} · <span dir="ltr">{ticket.slot}</span></div>
+          </div>
+          <div className="hidden text-center sm:block"><QR value={url} size={132} /><div className="mt-2 max-w-[132px] text-xs text-muted">{t('t.scan')}</div></div>
+        </div>
+        <div className={cx('mt-8 flex items-center gap-3 rounded-xl p-4 font-medium', ticket.status === 'serving' ? 'bg-green-tint text-green' : 'bg-raise')} role="status" aria-live="polite">
+          <Badge s={ticket.status} /><span>{msg}</span>
+        </div>
+        <div className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-6">
+          <Stat label={t('t.now')} value={cur ? `#${cur.num}` : '—'} />
+          <Stat label={t('t.ahead')} value={ticket.status === 'waiting' ? ahead : 0} tone="gold" />
+          <Stat label={t('t.wait')} value={<span key={ahead} className="pop inline-block">{ticket.status === 'waiting' ? ahead * avg : 0}<span className="text-base text-muted"> {t('t.min')}</span></span>} />
+        </div>
+      </Card>
+      <div className="mt-6 flex justify-center"><Btn variant="ghost" onClick={onNew}>{t('t.new')}</Btn></div>
+    </div>
+  )
+}
