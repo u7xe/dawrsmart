@@ -14,7 +14,7 @@ export default function Clerk() {
   const served = s.tickets.filter(x => x.status === 'done').length
   const noMore = !cur && !wait.length
   return (
-    <div className="mx-auto max-w-6xl px-5 py-12">
+    <div className="mx-auto max-w-7xl px-4 py-12">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <h1 className="text-2xl font-semibold">{t('k.title')}</h1>
         <div className="stagger flex gap-3"><Card className="min-w-[8rem] !p-4 text-center"><Stat label={t('k.waiting')} value={wait.length} tone="gold" /></Card><Card className="min-w-[8rem] !p-4 text-center"><Stat label={t('k.served')} value={served} tone="green" /></Card></div>
@@ -31,7 +31,7 @@ export default function Clerk() {
         <div className="mt-2 flex flex-wrap gap-2 text-sm">{wait.filter(x => x.priority).map(x => <span key={x.num} className="rounded-full border border-gold/40 px-3 py-1">#{x.num} · {x.name}{x.kind ? ' · ' + PRIO[x.kind][li] : ''}</span>)}</div>
       </div>}
       <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-4 lg:col-span-2">
+        <div className="space-y-4 lg:col-span-5 lg:mx-auto lg:w-full lg:max-w-xl">
           <Card className={cx('!p-8', cur && '!border-green-dark')}>
             <div className="text-sm text-muted">{t('k.current')}</div>
             <div key={cur?.num} className="pop mt-2 text-8xl font-semibold tabular-nums">{cur ? `#${cur.num}` : '—'}</div>
@@ -41,15 +41,23 @@ export default function Clerk() {
           <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={skipCurrent} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={recall} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
           {skp.length > 0 && <Card className="!p-4"><div className="mb-2 px-2 text-sm text-muted">{t('k.skipped')}</div>{skp.map(x => <div key={x.num} className="flex items-center justify-between rounded-lg px-2 py-2"><span className="tabular-nums">#{x.num} · {x.name}</span><button onClick={() => requeue(x.num)} className="text-sm text-gold hover:underline">{t('k.requeue')}</button></div>)}</Card>}
         </div>
-        <Card className="overflow-hidden !p-0 lg:col-span-3">
+        <Card className="overflow-hidden !p-0 lg:col-span-5">
           <div className="border-b border-line px-6 py-4 font-medium">{t('k.today')}</div>
-          <div className="overflow-x-auto"><table className="w-full text-sm">
-            <thead className="text-muted"><tr className="border-b border-line">{['num', 'name', 'prio', 'service', 'slot', 'status'].map(c => <th key={c} className="px-6 py-3 text-start font-normal">{c === 'prio' ? PRIO.col[li] : t('k.' + c)}</th>)}<th className="px-6 py-3 text-start font-normal">{HEAD.file[li]}</th></tr></thead>
-            <tbody>{[...s.tickets].sort((a, b) => a.num - b.num).map(x => (
-              <tr key={x.num} className={cx('border-b border-line/60 last:border-0', x.status === 'serving' && 'bg-green-tint')}>
-                <td className="px-6 py-3 font-medium tabular-nums">#{x.num}</td><td className="px-6 py-3">{x.name}</td><td className="px-6 py-3">{x.priority ? <span className="whitespace-nowrap rounded-full border border-gold bg-gold-tint px-2.5 py-1 text-xs font-medium text-gold">★ {x.kind ? PRIO[x.kind][li] : PRIO.col[li]}</span> : <span className="text-muted">—</span>}</td><td className="px-6 py-3 text-muted">{t('s.' + x.service)}</td><td className="px-6 py-3 tabular-nums" dir="ltr">{x.slot}</td><td className="px-6 py-3"><Badge s={x.status} /></td><td className="px-6 py-3"><select aria-label={HEAD.file[li] + ' #' + x.num} value={x.file ?? ''} onChange={e => setFile(x.num, e.target.value as FileState | '')} className="h-9 rounded-lg border border-line bg-raise px-2 text-sm text-ink"><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select></td>
-              </tr>))}</tbody>
-          </table></div>
+          {noMore && <p className="px-4 py-6 text-center text-muted">{t('k.empty')}</p>}
+          <ul>{(cur ? [cur, ...wait] : wait).map(x => (
+            <li key={x.num} className={cx('flex flex-wrap items-center justify-between gap-3 border-b border-line/60 px-4 py-3 text-sm last:border-0', x.status === 'serving' && 'bg-green-tint')}>
+              <div className="min-w-0 flex-1 basis-60">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold tabular-nums">#{x.num}</span><span className="font-medium">{x.name}</span>
+                  {x.priority && <span className="rounded-full border border-gold bg-gold-tint px-2.5 py-0.5 text-xs font-medium text-gold">★ {x.kind ? PRIO[x.kind][li] : PRIO.col[li]}</span>}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-muted"><span>{t('s.' + x.service)}</span><span className="tabular-nums" dir="ltr">{x.slot}</span><Badge s={x.status} /></div>
+              </div>
+              <label className="flex w-full flex-col gap-1 text-xs text-muted sm:w-60">{HEAD.file[li]}
+                <select value={x.file ?? ''} onChange={e => setFile(x.num, e.target.value as FileState | '')} className={cx('h-11 w-full rounded-xl border bg-raise px-3 text-sm', x.file === 'ready' ? 'border-green text-green' : x.file ? 'border-gold text-gold' : 'border-line text-ink')}><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select>
+              </label>
+            </li>))}
+          </ul>
         </Card>
       </div>
       {!isLive && <div className="mt-8 text-center"><button onClick={resetDemo} className="text-sm text-muted hover:text-ink">{t('k.reset')}</button></div>}
