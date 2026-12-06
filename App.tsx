@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useI18n } from './i18n'
-import { LangSwitch, Logo, cx } from './ui'
+import { Card, LangSwitch, Logo, cx } from './ui'
 import Landing from './Landing'
 import Citizen from './Citizen'
 import Clerk from './Clerk'
@@ -15,25 +15,44 @@ const useHash = () => {
   useEffect(() => { const f = () => { setH(location.hash || '#/'); window.scrollTo(0, 0) }; window.addEventListener('hashchange', f); return () => window.removeEventListener('hashchange', f) }, [])
   return h.replace(/^#\/?/, '').split('/')
 }
-const NAV = ['citizen', 'clerk', 'verify', 'analytics']
+// Same app, two links: the staff link only shows clerk pages, the citizen link only citizen pages.
+const STAFF = location.hostname.includes('mowadafin')
+const SITE_NAV = STAFF ? ['clerk', 'analytics'] : ['citizen', 'verify']
+const GUARDED = ['citizen', 'verify', 'clerk', 'analytics']
+const OTHER = STAFF ? 'https://dawrsmart.vercel.app' : 'https://dawrsmart-mowadafin.vercel.app'
+const MSG: Record<string, [string, string, string]> = {
+  staff: ['This link is for citizens. Staff sign in here:', 'Ce lien est réservé aux citoyens. Les agents se connectent ici :', 'هاد الرابط ديال المواطنين. الموظفين يدخلو من هنا:'],
+  citizen: ['This link is for staff. Citizens sign in here:', 'Ce lien est réservé au personnel. Les citoyens se connectent ici :', 'هاد الرابط ديال الموظفين. المواطنين يدخلو من هنا:']
+}
+function WrongSite({ lang, role }: { lang: string; role: string }) {
+  const m = MSG[role === 'clerk' ? 'staff' : 'citizen'][lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0]
+  return <div className="mx-auto max-w-md px-4 py-16"><Card className="!p-6 text-center"><p className="mb-4">{m}</p><a href={OTHER} className="font-medium text-gold hover:underline" dir="ltr">{OTHER.replace('https://', '')}</a></Card></div>
+}
 
 export default function App() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
   const [page, arg] = useHash()
   const user = useUser()
+  const wrongSite = !!user && user.role !== (STAFF ? 'clerk' : 'citizen')
+  const nav = wrongSite ? [] : SITE_NAV
+  const redirecting = (STAFF && page === '') || (GUARDED.includes(page) && !SITE_NAV.includes(page))
+  useEffect(() => {
+    if (STAFF && page === '') location.hash = '#/clerk'
+    else if (GUARDED.includes(page) && !SITE_NAV.includes(page)) location.hash = '#/' + SITE_NAV[0]
+  }, [page])
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 border-b border-line bg-night/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <a href="#/" aria-label="DawrSmart"><Logo /></a>
-          <nav className="hidden items-center gap-1 md:flex">{NAV.map(n => <a key={n} href={`#/${n}`} className={cx('rounded-lg px-3 py-2 text-sm transition-colors', page === n ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{t('nav.' + n)}</a>)}</nav>
+          <nav className="hidden items-center gap-1 md:flex">{nav.map(n => <a key={n} href={`#/${n}`} className={cx('rounded-lg px-3 py-2 text-sm transition-colors', page === n ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{t('nav.' + n)}</a>)}</nav>
           <div className="flex items-center gap-2"><a href="#/account" className={cx('max-w-[7rem] truncate rounded-lg px-3 py-2 text-sm transition-colors', page === 'account' ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{user ? user.name.split(' ')[0] : t('u.signin')}</a><LangSwitch /></div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">{NAV.map(n => <a key={n} href={`#/${n}`} className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm', page === n ? 'bg-raise text-ink' : 'text-muted')}>{t('nav.' + n)}</a>)}</nav>
+        <nav className="flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">{nav.map(n => <a key={n} href={`#/${n}`} className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm', page === n ? 'bg-raise text-ink' : 'text-muted')}>{t('nav.' + n)}</a>)}</nav>
       </header>
       <main className="flex-1">
         <div key={page} className="rise">
-        {!user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
+        {redirecting ? null : wrongSite && page !== 'account' ? <WrongSite lang={lang} role={user!.role} /> : !user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
         </div>
       </main>
       {!isLive && <footer className="border-t border-line py-6 text-center text-xs text-muted">{t('foot')}</footer>}
