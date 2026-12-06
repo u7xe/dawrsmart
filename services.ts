@@ -78,7 +78,7 @@ export const DOCS: Record<string, L3> = {
 export interface Service { id: string; avg: number; cat: string; at: At; link?: string; docs: string[]; n: L3 }
 export const SERVICES: Service[] = [
   { id: 'cnie', avg: 9, cat: 'id', at: 'police', docs: ['cnieOld', 'birthExt', 'photos4', 'resCert', 'stamp'], n: ['National ID (CNIE), new or renewal', 'Carte nationale (CNIE), nouvelle ou renouvellement', 'البطاقة الوطنية (جديدة أو تجديد)'] },
-  { id: 'passport', avg: 12, cat: 'id', at: 'police', docs: ['cnie', 'photo1', 'stamp', 'passOld'], n: ['Passport', 'Passeport', 'جواز السفر'] },
+  { id: 'passport', avg: 12, cat: 'id', at: 'caidat', docs: ['cnie', 'photo1', 'stamp', 'passOld'], n: ['Passport', 'Passeport', 'جواز السفر'] },
   { id: 'visa', avg: 15, cat: 'id', at: 'consulate', docs: ['passport', 'photos', 'bank', 'work', 'travelIns', 'booking'], n: ['Visa application file', 'Dossier de visa', 'ملف طلب التأشيرة'] },
   { id: 'birth', avg: 4, cat: 'civil', at: 'commune', docs: ['cnie', 'family', 'request'], n: ['Birth certificate copy', 'Copie d’acte de naissance', 'نسخة من عقد الازدياد'] },
   { id: 'marriage', avg: 8, cat: 'civil', at: 'commune', docs: ['marriage', 'spouseId'], n: ['Marriage certificate', 'Acte de mariage', 'عقد الزواج (نسخة)'] },

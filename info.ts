@@ -41,6 +41,23 @@ export const WHERE: Record<string, L3> = {
   medCert: ['A doctor', 'Un médecin', 'عند الطبيب']
 }
 
+// Documents you can get online: shown as a tappable link next to the document.
+// To add one, add a line here (key = document id from services.ts).
+export const DOC_LINK: Record<string, string> = {
+  birthExt: 'https://www.watiqa.ma'
+}
+
+// Services where you can pre-apply online before going to the office.
+export const PRE: Record<string, string> = {
+  cnie: 'https://www.cnie.ma',
+  passport: 'https://www.passeport.ma'
+}
+
+export const LINKS: Record<'getOnline' | 'preApply', L3> = {
+  getOnline: ['Get it online', 'À obtenir en ligne', 'تجيبها من الأنترنت'],
+  preApply: ['Pre-apply online first', 'Faire la pré-demande en ligne', 'دير الطلب المسبق فالأنترنت']
+}
+
 export const CROWD: Record<'busy' | 'medium' | 'empty' | 'none', L3> = {
   busy: ['Crowded', 'Très fréquenté', 'مزدحم'],
   medium: ['Moderately busy', 'Affluence moyenne', 'ازدحام متوسط'],
