@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
 import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
-import { CATS, KW } from './services'
+import { AT, AT_MSG, CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
-import { CROWD, CROWD_STYLE, FEES, FILE, HEAD, LABEL, LATE, MORE, NOTES, PRIO, WHERE } from './info'
+import { CROWD, CROWD_STYLE, DOC_LINK, FEES, FILE, HEAD, LABEL, LATE, LINKS, MORE, NOTES, PRE, PRIO, WHERE } from './info'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
 export default function Citizen({ id }: { id?: string }) {
@@ -25,17 +25,19 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const [step, setStep] = useState(first ? 1 : 0)
   const [svc, setSvc] = useState(first)
   const [q, setQ] = useState('')
-  const [office, setOffice] = useState(OFFICES.length === 1 ? OFFICES[0].id : '')
+  const [office, setOffice] = useState('')
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null)
   const [loc, setLoc] = useState<'idle' | 'busy' | 'denied'>('idle')
   const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
   const [oq, setOq] = useState('')
   const [prio, setPrio] = useState<Prio | ''>('')
-  const [noVoice, setNoVoice] = useState(false)
   const [area, setArea] = useState('')
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
-  const chosen = OFFICES.find(o => o.id === office)
-  const shown = offices.filter(o => (!area || o.city === area) && (t('o.' + o.id) + ' ' + o.n.join(' ') + ' ' + t('city.' + o.city)).toLowerCase().includes(oq.trim().toLowerCase()))
+  const service = SERVICES.find(x => x.id === svc)
+  const at = service?.at ?? 'commune'
+  const noBooking = at === 'online' || at === 'consulate'
+  const chosen = OFFICES.find(o => o.id === office && o.kind === at)
+  const shown = offices.filter(o => o.kind === at && (!area || o.city === area) && (t('o.' + o.id) + ' ' + o.n.join(' ') + ' ' + t('city.' + o.city)).toLowerCase().includes(oq.trim().toLowerCase()))
   const locate = () => {
     if (!navigator.geolocation) { setLoc('denied'); return }
     setLoc('busy')
@@ -50,21 +52,11 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const user = useUser()
   const [f, setF] = useState({ name: user?.name ?? '', phone: '', slot: '' })
   const [err, setErr] = useState<Record<string, string>>({})
-  const docs = svc ? (SERVICES.find(x => x.id === svc)?.docs ?? []).map(d => t('doc.' + d)) : []
-  const keys = SERVICES.find(x => x.id === svc)?.docs ?? []
+  const docs = svc ? (service?.docs ?? []).map(d => t('doc.' + d)) : []
+  const keys = service?.docs ?? []
   const missing = docs.map((d, i) => ({ d, k: keys[i] })).filter((_, i) => !ticked.includes(i))
   const shareText = () => [t('s.' + svc), MORE.missing[li] + ':', ...missing.map(m => '- ' + m.d + (WHERE[m.k] ? ' (' + WHERE[m.k][li] + ')' : ''))].join('\n')
-  const speak = () => {
-    const code = lang === 'ar' ? 'ar' : lang === 'en' ? 'en' : 'fr'
-    const all = speechSynthesis.getVoices()
-    const voice = all.find(v => v.lang === 'ar-MA' && code === 'ar') ?? all.find(v => v.lang.startsWith(code))
-    setNoVoice(all.length > 0 && !voice)
-    if (all.length > 0 && !voice) return
-    const u = new SpeechSynthesisUtterance([t('s.' + svc), ...docs, LABEL.fee[li] + ': ' + (FEES[svc] ?? LABEL.ask)[li]].join('. '))
-    u.lang = voice?.lang ?? code
-    if (voice) u.voice = voice
-    speechSynthesis.cancel(); speechSynthesis.speak(u)
-  }
+  const host = (u: string) => u.replace(/^https?:\/\/(www\.)?/, '')
   const steps = ['c.s1', 'c.s2', 'c.s4', 'c.s3']
 
   const submit = () => {
@@ -103,7 +95,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
                 <h2 className="mb-3 text-sm text-gold">{t('cat.' + c.id)}</h2>
                 <div className="stagger grid gap-3 sm:grid-cols-2">
                   {list.map(s => (
-                    <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition duration-200 hover:-translate-y-1 hover:border-green-dark hover:bg-raise hover:shadow-lg hover:shadow-green/10">
+                    <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setOffice(''); setArea(''); setOq(''); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition duration-200 hover:-translate-y-1 hover:border-green-dark hover:bg-raise hover:shadow-lg hover:shadow-green/10">
                       <span><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span></span>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cx('text-gold', lang === 'ar' && 'rotate-180')}><path d="M9 6l6 6-6 6" /></svg>
                     </button>
@@ -118,33 +110,45 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
       {step === 1 && (
         <div>
           <h1 className="text-2xl font-semibold">{t('s.' + svc)}</h1>
+          {noBooking && (
+            <div className="mt-4 rounded-xl border border-green-dark bg-green-tint p-4 text-sm" role="status">
+              <p className="font-medium">{at === 'online' ? AT_MSG.online[li] : AT_MSG.consulate[li]}</p>
+              {service?.link && <a href={service.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90"><span dir="ltr">{AT_MSG.open[li]} · {host(service.link)}</span></a>}
+            </div>
+          )}
           <p className="mt-2 text-muted">{t('c.hint')}</p>
           <p className="mb-4 mt-1 text-xs text-muted/80">{t('c.note')}</p>
           <div className="mb-6 rounded-xl border border-gold/30 bg-gold-tint p-4 text-sm text-gold">
             <div className="font-medium">{LABEL.fee[li]}: {(FEES[svc] ?? LABEL.ask)[li]}</div>
             {NOTES[svc] && <p className="mt-2 leading-relaxed">{NOTES[svc][li]}</p>}
+            {PRE[svc] && <a href={PRE[svc]} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-green hover:underline">{LINKS.preApply[li]} · <span dir="ltr">{host(PRE[svc])}</span></a>}
           </div>
-          {'speechSynthesis' in window && <div className="mb-4"><Btn variant="ghost" onClick={speak}>🔊 {MORE.listen[li]}</Btn>{noVoice && <p className="mt-2 text-xs text-muted">{MORE.noVoice[li]}</p>}</div>}
           <ul className="stagger space-y-2">
             {docs.map((d, i) => (
-              <li key={i}><label className={cx('flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors', ticked.includes(i) ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
-                <input type="checkbox" className="h-5 w-5 accent-[#2BAA66]" checked={ticked.includes(i)} onChange={() => setTicked(x => x.includes(i) ? x.filter(y => y !== i) : [...x, i])} />{d}
-              </label></li>
+              <li key={i}>
+                <label className={cx('flex cursor-pointer items-center gap-4 rounded-xl border p-4 transition-colors', ticked.includes(i) ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
+                  <input type="checkbox" className="h-5 w-5 accent-[#2BAA66]" checked={ticked.includes(i)} onChange={() => setTicked(x => x.includes(i) ? x.filter(y => y !== i) : [...x, i])} />{d}
+                </label>
+                {DOC_LINK[keys[i]] && <a href={DOC_LINK[keys[i]]} target="_blank" rel="noopener noreferrer" className="mx-1 mt-1 inline-block text-xs text-green hover:underline">{LINKS.getOnline[li]} · <span dir="ltr">{host(DOC_LINK[keys[i]])}</span></a>}
+              </li>
             ))}
           </ul>
-          <p className="mt-4 h-5 text-sm text-gold">{ticked.length < docs.length ? t('c.allDocs') : ''}</p>
+          <p className="mt-4 h-5 text-sm text-gold">{!noBooking && ticked.length < docs.length ? t('c.allDocs') : ''}</p>
           {missing.length > 0 && <div className="mt-2 rounded-xl border border-line bg-panel p-4 text-sm">
             <div className="font-medium">{MORE.missing[li]} ({missing.length})</div>
-            <ul className="mt-2 space-y-2">{missing.map(m => <li key={m.k}>{m.d}{WHERE[m.k] && <span className="block text-xs text-muted">{WHERE[m.k][li]}</span>}</li>)}</ul>
+            <ul className="mt-2 space-y-2">{missing.map(m => <li key={m.k}>{m.d}{WHERE[m.k] && <span className="block text-xs text-muted">{WHERE[m.k][li]}</span>}{DOC_LINK[m.k] && <a href={DOC_LINK[m.k]} target="_blank" rel="noopener noreferrer" className="block text-xs text-green hover:underline">{LINKS.getOnline[li]} · <span dir="ltr">{host(DOC_LINK[m.k])}</span></a>}</li>)}</ul>
             <a href={'mailto:?subject=' + encodeURIComponent('DawrSmart: ' + t('s.' + svc)) + '&body=' + encodeURIComponent(shareText().replace(/\n/g, '\r\n'))} className="mt-3 inline-block text-green hover:underline">{MORE.share[li]}</a>
           </div>}
-          <div className="mt-4 flex gap-3"><Btn variant="ghost" onClick={() => setStep(0)}>{t('c.back')}</Btn><Btn disabled={ticked.length < docs.length} onClick={() => setStep(2)}>{t('c.continue')}</Btn></div>
+          <div className="mt-4 flex gap-3"><Btn variant="ghost" onClick={() => setStep(0)}>{t('c.back')}</Btn>{!noBooking && <Btn disabled={ticked.length < docs.length} onClick={() => setStep(2)}>{t('c.continue')}</Btn>}</div>
         </div>
       )}
 
       {step === 2 && (
         <div>
           <h1 className="text-2xl font-semibold">{t('c.s4')}</h1>
+          <div className="mb-4 mt-4 rounded-xl border border-gold/30 bg-gold-tint p-4 text-sm text-gold" role="status">
+            {at === 'commune' ? AT_MSG.onlyHere[li] : AT_MSG.elsewhere[li]} <strong>{at === 'commune' ? AT.commune[li] : AT[at][li]}</strong>
+          </div>
           <p className="mb-6 mt-2 text-sm text-muted">{t('c.locNote')}</p>
           <Btn variant="ghost" disabled={loc === 'busy'} onClick={locate}>{loc === 'busy' ? '…' : t('c.useLoc')}</Btn>
           {loc === 'denied' && <p className="mt-3 text-sm text-gold">{t('c.locDenied')}</p>}
@@ -154,6 +158,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             {['', ...CITIES.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={area === c} onClick={() => setArea(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', area === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('city.' + c) : LABEL.all[li]}</button>)}
           </div>
           <div className="mt-4 max-h-[26rem] space-y-2 overflow-y-auto pe-1">
+            {shown.length === 0 && <p className="rounded-xl border border-line bg-panel p-4 text-sm text-muted">{AT_MSG.noOffice[li]}</p>}
             {shown.map(o => (
               <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
                 <input type="radio" name="office" className="mt-1 h-5 w-5 accent-[#2BAA66]" checked={office === o.id} onChange={() => setOffice(o.id)} />
@@ -164,7 +169,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             ))}
           </div>
           {chosen && <div className="pop mt-4 rounded-xl border border-green-dark bg-green-tint p-4 text-sm" role="status"><span className="text-muted">{LABEL.go[li]}: </span><span className="font-medium">{t('o.' + chosen.id)}</span>{NOTES[svc] && <p className="mt-2 text-gold">{NOTES[svc][li]}</p>}</div>}
-          <div className="mt-6 flex gap-3"><Btn variant="ghost" onClick={() => setStep(1)}>{t('c.back')}</Btn><Btn disabled={!office} onClick={() => setStep(3)}>{t('c.continue')}</Btn></div>
+          <div className="mt-6 flex gap-3"><Btn variant="ghost" onClick={() => setStep(1)}>{t('c.back')}</Btn><Btn disabled={!chosen} onClick={() => setStep(3)}>{t('c.continue')}</Btn></div>
         </div>
       )}
 
