@@ -10,6 +10,29 @@ export const CATS = [
   { id: 'biz', n: ['Business & tax', 'Activité et impôts', 'النشاط والضرائب'] as L3 }
 ]
 
+// Where a service is issued. 'online' and 'consulate' have no office in the app.
+export type At = 'commune' | 'caidat' | 'police' | 'court' | 'narsa' | 'tax' | 'online' | 'consulate'
+
+export const AT: Record<At, L3> = {
+  commune: ['Commune or district hall', 'Commune ou arrondissement', 'الجماعة أو المقاطعة'],
+  caidat: ['Local authority (caidat / pashalik)', 'Autorité locale (caïdat / pachalik)', 'السلطة المحلية (القيادة / الباشوية)'],
+  police: ['National Security (police)', 'Sûreté nationale (police)', 'الأمن الوطني'],
+  court: ['Court', 'Tribunal', 'المحكمة'],
+  narsa: ['NARSA agency', 'Agence NARSA', 'وكالة NARSA'],
+  tax: ['Tax office', 'Direction des impôts', 'مديرية الضرائب'],
+  online: ['Online platform', 'Plateforme en ligne', 'منصة إلكترونية'],
+  consulate: ['Consulate or visa centre of the destination country', 'Consulat ou centre de visa du pays de destination', 'قنصلية أو مركز التأشيرة للبلد المقصود']
+}
+
+export const AT_MSG = {
+  elsewhere: ['This service is not issued by the commune. You must go to:', 'Ce service n’est pas délivré par la commune. Vous devez vous rendre à :', 'هذه الخدمة لا تُسلَّم في الجماعة. عليك التوجه إلى:'] as L3,
+  onlyHere: ['Offices that issue this service:', 'Bureaux qui délivrent ce service :', 'المكاتب التي تقدم هذه الخدمة:'] as L3,
+  online: ['This service is done online, no visit needed:', 'Ce service se fait en ligne, sans déplacement :', 'هذه الخدمة تتم عبر الإنترنت دون الحاجة إلى التنقل:'] as L3,
+  consulate: ['Apply with the consulate or visa centre of the country you are travelling to. Check its official website for the file and appointment.', 'Déposez votre dossier au consulat ou centre de visa du pays de destination. Consultez son site officiel pour le dossier et le rendez-vous.', 'قدّم ملفك لدى قنصلية أو مركز التأشيرة للبلد الذي ستسافر إليه، وراجع موقعه الرسمي لمعرفة الملف والموعد.'] as L3,
+  open: ['Open the official website', 'Ouvrir le site officiel', 'افتح الموقع الرسمي'] as L3,
+  noOffice: ['No office of this type is listed yet in your area.', 'Aucun bureau de ce type n’est encore listé dans votre zone.', 'لا يوجد بعد مكتب من هذا النوع في لائحتنا لمنطقتك.'] as L3
+}
+
 export const DOCS: Record<string, L3> = {
   cnie: ['National ID card (CNIE)', 'CNIE', 'البطاقة الوطنية'],
   cnieOld: ['Previous CNIE', 'Ancienne CNIE', 'البطاقة الوطنية السابقة'],
@@ -50,27 +73,29 @@ export const DOCS: Record<string, L3> = {
   taxId: ['Tax ID (IF) or CNIE', 'Identifiant fiscal ou CNIE', 'التعريف الجبائي أو البطاقة الوطنية']
 }
 
-export interface Service { id: string; avg: number; cat: string; docs: string[]; n: L3 }
+// at   = where the service is issued
+// link = official website (only for online services)
+export interface Service { id: string; avg: number; cat: string; at: At; link?: string; docs: string[]; n: L3 }
 export const SERVICES: Service[] = [
-  { id: 'cnie', avg: 9, cat: 'id', docs: ['cnieOld', 'birthExt', 'photos4', 'resCert', 'stamp'], n: ['National ID (CNIE), new or renewal', 'Carte nationale (CNIE), nouvelle ou renouvellement', 'البطاقة الوطنية (جديدة أو تجديد)'] },
-  { id: 'passport', avg: 12, cat: 'id', docs: ['cnie', 'photo1', 'stamp', 'passOld'], n: ['Passport', 'Passeport', 'جواز السفر'] },
-  { id: 'visa', avg: 15, cat: 'id', docs: ['passport', 'photos', 'bank', 'work', 'travelIns', 'booking'], n: ['Visa application file', 'Dossier de visa', 'ملف طلب التأشيرة'] },
-  { id: 'birth', avg: 4, cat: 'civil', docs: ['cnie', 'family', 'request'], n: ['Birth certificate copy', 'Copie d’acte de naissance', 'نسخة من عقد الازدياد'] },
-  { id: 'marriage', avg: 8, cat: 'civil', docs: ['marriage', 'spouseId'], n: ['Marriage certificate', 'Acte de mariage', 'عقد الزواج (نسخة)'] },
-  { id: 'death', avg: 6, cat: 'civil', docs: ['deathDecl', 'deceased', 'cnie'], n: ['Death certificate', 'Acte de décès', 'شهادة الوفاة'] },
-  { id: 'legal', avg: 3, cat: 'civil', docs: ['cnie', 'toLegalize'], n: ['Signature legalization', 'Légalisation de signature', 'تصحيح الإمضاء'] },
-  { id: 'copy', avg: 3, cat: 'civil', docs: ['cnie', 'original', 'photocopy'], n: ['Certified copy', 'Copie certifiée conforme', 'المصادقة على نسخة مطابقة للأصل'] },
-  { id: 'criminal', avg: 5, cat: 'civil', docs: ['cnie', 'birthExt'], n: ['Criminal record (bulletin no. 3)', 'Casier judiciaire (bulletin n°3)', 'السجل العدلي'] },
-  { id: 'electoral', avg: 6, cat: 'civil', docs: ['cnie', 'bill', 'request'], n: ['Electoral registration', 'Inscription sur les listes électorales', 'التسجيل في اللوائح الانتخابية'] },
-  { id: 'residence', avg: 6, cat: 'home', docs: ['cnie', 'bill', 'rent', 'request'], n: ['Residence certificate', 'Certificat de résidence', 'شهادة السكنى'] },
-  { id: 'rsu', avg: 10, cat: 'social', docs: ['cnie', 'family', 'members', 'phone'], n: ['Unified Social Registry (RSU)', 'Registre Social Unifié (RSU)', 'السجل الاجتماعي الموحد'] },
-  { id: 'aid', avg: 8, cat: 'social', docs: ['rsuProof', 'cnie', 'phone'], n: ['Direct social aid', 'Aide sociale directe', 'الدعم الاجتماعي المباشر'] },
-  { id: 'amo', avg: 7, cat: 'social', docs: ['rsuProof', 'cnie', 'family'], n: ['AMO Tadamon health coverage', 'Couverture santé AMO Tadamon', 'التغطية الصحية AMO تضامن'] },
-  { id: 'scholarship', avg: 8, cat: 'edu', docs: ['cnie', 'bac', 'enroll', 'income'], n: ['Student grant (Minhaty)', 'Bourse étudiante (Minhaty)', 'المنحة الدراسية (منحتي)'] },
-  { id: 'license', avg: 10, cat: 'vehicle', docs: ['cnie', 'medCert', 'photos', 'driving'], n: ['Driving licence', 'Permis de conduire', 'رخصة السياقة'] },
-  { id: 'carGrise', avg: 9, cat: 'vehicle', docs: ['cnie', 'carGrise', 'sale', 'carIns'], n: ['Vehicle registration transfer', 'Changement de carte grise', 'تحويل البطاقة الرمادية'] },
-  { id: 'autoent', avg: 8, cat: 'biz', docs: ['cnie', 'bill', 'photos'], n: ['Auto-entrepreneur card', 'Carte d’auto-entrepreneur', 'بطاقة المقاول الذاتي'] },
-  { id: 'tax', avg: 6, cat: 'biz', docs: ['taxId', 'request'], n: ['Tax certificate', 'Attestation fiscale', 'الشهادة الجبائية'] }
+  { id: 'cnie', avg: 9, cat: 'id', at: 'police', docs: ['cnieOld', 'birthExt', 'photos4', 'resCert', 'stamp'], n: ['National ID (CNIE), new or renewal', 'Carte nationale (CNIE), nouvelle ou renouvellement', 'البطاقة الوطنية (جديدة أو تجديد)'] },
+  { id: 'passport', avg: 12, cat: 'id', at: 'police', docs: ['cnie', 'photo1', 'stamp', 'passOld'], n: ['Passport', 'Passeport', 'جواز السفر'] },
+  { id: 'visa', avg: 15, cat: 'id', at: 'consulate', docs: ['passport', 'photos', 'bank', 'work', 'travelIns', 'booking'], n: ['Visa application file', 'Dossier de visa', 'ملف طلب التأشيرة'] },
+  { id: 'birth', avg: 4, cat: 'civil', at: 'commune', docs: ['cnie', 'family', 'request'], n: ['Birth certificate copy', 'Copie d’acte de naissance', 'نسخة من عقد الازدياد'] },
+  { id: 'marriage', avg: 8, cat: 'civil', at: 'commune', docs: ['marriage', 'spouseId'], n: ['Marriage certificate', 'Acte de mariage', 'عقد الزواج (نسخة)'] },
+  { id: 'death', avg: 6, cat: 'civil', at: 'commune', docs: ['deathDecl', 'deceased', 'cnie'], n: ['Death certificate', 'Acte de décès', 'شهادة الوفاة'] },
+  { id: 'legal', avg: 3, cat: 'civil', at: 'commune', docs: ['cnie', 'toLegalize'], n: ['Signature legalization', 'Légalisation de signature', 'تصحيح الإمضاء'] },
+  { id: 'copy', avg: 3, cat: 'civil', at: 'commune', docs: ['cnie', 'original', 'photocopy'], n: ['Certified copy', 'Copie certifiée conforme', 'المصادقة على نسخة مطابقة للأصل'] },
+  { id: 'criminal', avg: 5, cat: 'civil', at: 'court', docs: ['cnie', 'birthExt'], n: ['Criminal record (bulletin no. 3)', 'Casier judiciaire (bulletin n°3)', 'السجل العدلي'] },
+  { id: 'electoral', avg: 6, cat: 'civil', at: 'caidat', docs: ['cnie', 'bill', 'request'], n: ['Electoral registration', 'Inscription sur les listes électorales', 'التسجيل في اللوائح الانتخابية'] },
+  { id: 'residence', avg: 6, cat: 'home', at: 'caidat', docs: ['cnie', 'bill', 'rent', 'request'], n: ['Residence certificate', 'Certificat de résidence', 'شهادة السكنى'] },
+  { id: 'rsu', avg: 10, cat: 'social', at: 'online', link: 'https://www.rsu.ma', docs: ['cnie', 'family', 'members', 'phone'], n: ['Unified Social Registry (RSU)', 'Registre Social Unifié (RSU)', 'السجل الاجتماعي الموحد'] },
+  { id: 'aid', avg: 8, cat: 'social', at: 'online', link: 'https://www.asd.ma', docs: ['rsuProof', 'cnie', 'phone'], n: ['Direct social aid', 'Aide sociale directe', 'الدعم الاجتماعي المباشر'] },
+  { id: 'amo', avg: 7, cat: 'social', at: 'online', link: 'https://amo.tadamon.ma', docs: ['rsuProof', 'cnie', 'family'], n: ['AMO Tadamon health coverage', 'Couverture santé AMO Tadamon', 'التغطية الصحية AMO تضامن'] },
+  { id: 'scholarship', avg: 8, cat: 'edu', at: 'online', link: 'https://www.minhaty.ma', docs: ['cnie', 'bac', 'enroll', 'income'], n: ['Student grant (Minhaty)', 'Bourse étudiante (Minhaty)', 'المنحة الدراسية (منحتي)'] },
+  { id: 'license', avg: 10, cat: 'vehicle', at: 'narsa', docs: ['cnie', 'medCert', 'photos', 'driving'], n: ['Driving licence', 'Permis de conduire', 'رخصة السياقة'] },
+  { id: 'carGrise', avg: 9, cat: 'vehicle', at: 'narsa', docs: ['cnie', 'carGrise', 'sale', 'carIns'], n: ['Vehicle registration transfer', 'Changement de carte grise', 'تحويل البطاقة الرمادية'] },
+  { id: 'autoent', avg: 8, cat: 'biz', at: 'online', link: 'https://www.ae.gov.ma', docs: ['cnie', 'bill', 'photos'], n: ['Auto-entrepreneur card', 'Carte d’auto-entrepreneur', 'بطاقة المقاول الذاتي'] },
+  { id: 'tax', avg: 6, cat: 'biz', at: 'tax', docs: ['taxId', 'request'], n: ['Tax certificate', 'Attestation fiscale', 'الشهادة الجبائية'] }
 ]
 
 // Search aliases (Darija / Arabic / French) so people find services in their own words
