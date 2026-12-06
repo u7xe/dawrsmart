@@ -45,14 +45,14 @@ function start() {
 }
 
 export async function register(name: string, cnie: string, m: Method, contact: string, pw: string): Promise<'ok' | 'exists' | 'error'> {
-  if (!sb) return 'error'
+  if (!sb) { alert('DEBUG: Supabase keys missing in this build'); return 'error' }
   const c = norm('cnie', cnie)
   const { data, error } = await sb.auth.signUp({
     email: authEmail(c), password: pw,
     options: { data: { name: name.trim(), cnie: c, contact_kind: m, contact: norm(m, contact) } }
   })
-  if (error) return /registered|exists|database/i.test(error.message) ? 'exists' : 'error'
-  if (!data.session) return 'error' // "Confirm email" is still on in Supabase
+  if (error) { alert('DEBUG signUp error: ' + error.message); return /registered|exists|database/i.test(error.message) ? 'exists' : 'error' }
+  if (!data.session) { alert('DEBUG: account created but no session. "Confirm email" is ON in Supabase.'); return 'error' }
   set(await load())
   return 'ok'
 }
@@ -60,9 +60,9 @@ export async function register(name: string, cnie: string, m: Method, contact: s
 export async function login(m: Method, id: string, pw: string): Promise<'ok' | 'invalid'> {
   if (!sb) return 'invalid'
   const { data: email } = await sb.rpc('login_email', { p_kind: m, p_value: norm(m, id) })
-  if (!email) return 'invalid'
+  if (!email) { alert('DEBUG: no account found for this identifier'); return 'invalid' }
   const { error } = await sb.auth.signInWithPassword({ email: email as string, password: pw })
-  if (error) return 'invalid'
+  if (error) { alert('DEBUG signIn error: ' + error.message); return 'invalid' }
   set(await load())
   return 'ok'
 }
