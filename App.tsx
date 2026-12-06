@@ -24,8 +24,8 @@ const MSG: Record<string, [string, string, string]> = {
   staff: ['This link is for citizens. Staff sign in here:', 'Ce lien est réservé aux citoyens. Les agents se connectent ici :', 'هاد الرابط ديال المواطنين. الموظفين يدخلو من هنا:'],
   citizen: ['This link is for staff. Citizens sign in here:', 'Ce lien est réservé au personnel. Les citoyens se connectent ici :', 'هاد الرابط ديال الموظفين. المواطنين يدخلو من هنا:']
 }
-function WrongSite({ lang, role }: { lang: string; role: string }) {
-  const m = MSG[role === 'clerk' ? 'staff' : 'citizen'][lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0]
+function WrongSite({ lang }: { lang: string }) {
+  const m = MSG[STAFF ? 'citizen' : 'staff'][lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0]
   return <div className="mx-auto max-w-md px-4 py-16"><Card className="!p-6 text-center"><p className="mb-4">{m}</p><a href={OTHER} className="font-medium text-gold hover:underline" dir="ltr">{OTHER.replace('https://', '')}</a></Card></div>
 }
 
@@ -33,7 +33,8 @@ export default function App() {
   const { t, lang } = useI18n()
   const [page, arg] = useHash()
   const user = useUser()
-  const wrongSite = !!user && user.role !== (STAFF ? 'clerk' : 'citizen')
+  // Citizen link: everyone gets in except clerks. Staff link: clerks only.
+  const wrongSite = !!user && (STAFF ? user.role !== 'clerk' : user.role === 'clerk')
   const nav = wrongSite ? [] : SITE_NAV
   const redirecting = (STAFF && page === '') || (GUARDED.includes(page) && !SITE_NAV.includes(page))
   useEffect(() => {
@@ -52,7 +53,7 @@ export default function App() {
       </header>
       <main className="flex-1">
         <div key={page} className="rise">
-        {redirecting ? null : wrongSite && page !== 'account' ? <WrongSite lang={lang} role={user!.role} /> : !user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
+        {redirecting ? null : wrongSite && page !== 'account' ? <WrongSite lang={lang} /> : !user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
         </div>
       </main>
       {!isLive && <footer className="border-t border-line py-6 text-center text-xs text-muted">{t('foot')}</footer>}
