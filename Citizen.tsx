@@ -28,7 +28,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const [office, setOffice] = useState('')
   const [pos, setPos] = useState<{ lat: number; lng: number } | null>(null)
   const [loc, setLoc] = useState<'idle' | 'busy' | 'denied'>('idle')
-  const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0))
+  const offices = OFFICES.map(o => ({ ...o, d: pos ? Math.round(km(pos.lat, pos.lng, o.lat, o.lng)) : null })).sort((a, b) => Number(!!a.generic) - Number(!!b.generic) || (a.d ?? 0) - (b.d ?? 0))
   const [oq, setOq] = useState('')
   const [prio, setPrio] = useState<Prio | ''>('')
   const [area, setArea] = useState('')
@@ -36,12 +36,18 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const service = SERVICES.find(x => x.id === svc)
   const at = service?.at ?? 'commune'
   const noBooking = at === 'online' || at === 'consulate'
+  const nearest = pos ? offices.find(o => o.kind === at && !o.generic)?.id : undefined
   const chosen = OFFICES.find(o => o.id === office && o.kind === at)
   const shown = offices.filter(o => o.kind === at && (!area || o.city === area) && (t('o.' + o.id) + ' ' + o.n.join(' ') + ' ' + t('city.' + o.city)).toLowerCase().includes(oq.trim().toLowerCase()))
   const locate = () => {
     if (!navigator.geolocation) { setLoc('denied'); return }
     setLoc('busy')
-    navigator.geolocation.getCurrentPosition(p => { setPos({ lat: p.coords.latitude, lng: p.coords.longitude }); setLoc('idle') }, () => setLoc('denied'), { timeout: 10000, maximumAge: 300000 })
+    navigator.geolocation.getCurrentPosition(p => {
+      const me = { lat: p.coords.latitude, lng: p.coords.longitude }
+      setPos(me); setLoc('idle')
+      const n = OFFICES.filter(o => o.kind === at && !o.generic).sort((a, b) => km(me.lat, me.lng, a.lat, a.lng) - km(me.lat, me.lng, b.lat, b.lng))[0]
+      if (n) { setOffice(n.id); setArea(''); setOq('') }
+    }, () => setLoc('denied'), { timeout: 10000, maximumAge: 300000 })
   }
   const st = useStore()
   const loads = slots().map(sl => [sl, slotLoad(st, sl)] as [string, number])
@@ -162,7 +168,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             {shown.map(o => (
               <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
                 <input type="radio" name="office" className="mt-1 h-5 w-5 accent-[#2BAA66]" checked={office === o.id} onChange={() => setOffice(o.id)} />
-                <span className="flex-1"><span className="block font-medium">{t('o.' + o.id)}</span><span className="block text-sm text-muted">{t('city.' + o.city)}{o.d != null ? `, ~${o.d} ${t('c.km')}` : ''}</span></span>
+                <span className="flex-1"><span className="block font-medium">{t('o.' + o.id)}{o.id === nearest && <span className="ms-2 rounded-full bg-gold-tint px-2 py-0.5 text-xs font-normal text-gold">{['Nearest', 'Le plus proche', 'الأقرب'][li]}</span>}</span><span className="block text-sm text-muted">{t('city.' + o.city)}{o.d != null ? `, ~${o.d} ${t('c.km')}` : ''}</span></span>
                 <span className={cx('whitespace-nowrap rounded-full border px-2.5 py-1 text-xs', CROWD_STYLE[st.crowd?.[o.id] ?? 'none'])}>{CROWD[st.crowd?.[o.id] ?? 'none'][li]}</span>
                 <a href={mapsUrl(o)} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} className="text-sm text-green hover:underline">{t('c.directions')}</a>
               </label>
