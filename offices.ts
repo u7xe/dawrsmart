@@ -69,7 +69,9 @@ const AUTHORITY: Office[] = COMMUNES.map(o => ({
 // The map button opens a Google Maps search, so no street address is written here.
 // To add more, copy a line and change the city, name and search text.
 const OTHER: Office[] = [
-  { id: 'casa-police-id', city: 'casablanca', kind: 'police', lat: 33.57, lng: -7.59, q: 'Centre d’enregistrement des données identitaires CNIE Casablanca', n: ['Police ID centre, Casablanca', 'Centre d’identité de la police, Casablanca', 'مركز البطاقة الوطنية (الأمن)، الدار البيضاء'] },
+  { id: 'casa-police-ain-chock', city: 'casablanca', kind: 'police', lat: 33.5409, lng: -7.594, q: 'Centre d’enregistrement des données identitaires Ain Chock Casablanca', n: ['Police ID centre, Ain Chock', 'Centre d’identité, Aïn Chock', 'مركز البطاقة الوطنية، عين الشق'] },
+  { id: 'casa-police-ain-sebaa', city: 'casablanca', kind: 'police', lat: 33.6, lng: -7.545, q: 'Centre d’Enregistrement des Données et Titres Identitaires Aïn Sebaâ Hay Mohammadi Casablanca', n: ['Police ID centre, Ain Sebaa and Hay Mohammadi', 'Centre d’identité, Aïn Sebaâ et Hay Mohammadi', 'مركز البطاقة الوطنية، عين السبع والحي المحمدي'] },
+  { id: 'casa-police-id', city: 'casablanca', kind: 'police', lat: 33.57, lng: -7.59, q: 'Centre d’enregistrement des données identitaires CNIE Casablanca', n: ['Other police ID centres, Casablanca (map search)', 'Autres centres d’identité, Casablanca (recherche sur la carte)', 'مراكز أخرى للبطاقة الوطنية، الدار البيضاء (بحث بالخريطة)'] },
   { id: 'casa-court', city: 'casablanca', kind: 'court', lat: 33.57, lng: -7.59, q: 'Tribunal de première instance Casablanca', n: ['Court of first instance, Casablanca', 'Tribunal de première instance, Casablanca', 'المحكمة الابتدائية، الدار البيضاء'] },
   { id: 'casa-narsa', city: 'casablanca', kind: 'narsa', lat: 33.57, lng: -7.59, q: 'Agence NARSA Casablanca', n: ['NARSA agency, Casablanca', 'Agence NARSA, Casablanca', 'وكالة NARSA، الدار البيضاء'] },
   { id: 'casa-tax', city: 'casablanca', kind: 'tax', lat: 33.57, lng: -7.59, q: 'Direction des impôts Casablanca', n: ['Tax office, Casablanca', 'Direction des impôts, Casablanca', 'مديرية الضرائب، الدار البيضاء'] }
