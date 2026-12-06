@@ -14,7 +14,7 @@ export const MY_KEY = 'dawrsmart:my'
 // Without them the app runs on this browser only (LocalStorage), exactly as before.
 const SB_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
-const sb = SB_URL && SB_KEY ? createClient(SB_URL, SB_KEY) : null
+export const sb = SB_URL && SB_KEY ? createClient(SB_URL, SB_KEY) : null
 export const isLive = !!sb
 
 const NAMES = ['Fatima Zahra El Idrissi', 'Youssef Benani', 'Khadija Alaoui', 'Omar Tazi', 'Salma Berrada', 'Hamza Chraibi', 'Imane Lahlou', 'Mehdi Fassi']
@@ -78,8 +78,10 @@ async function mutate(fn: (s: State) => void) {
     const { data } = await sb.from('queue_state').select('data,version').eq('id', 'main').single()
     if (!data) return
     const s = clone(data.data as State); fn(s)
-    const { data: ok } = await sb.from('queue_state').update({ data: s, version: data.version + 1 }).eq('id', 'main').eq('version', data.version).select('version')
-    if (ok && ok.length) { cache = s; emit(); return }
+    // Only a clerk account can write the queue: the server function checks the role.
+    const { data: ok, error } = await sb.rpc('queue_clerk_write', { p_data: s, p_version: data.version })
+    if (error) return
+    if (ok) { cache = s; emit(); return }
   }
 }
 
@@ -88,6 +90,15 @@ export const waiting = (s: State) => s.tickets.filter(t => t.status === 'waiting
 export const skipped = (s: State) => s.tickets.filter(t => t.status === 'skipped').sort((a, b) => a.num - b.num)
 
 export async function book(service: string, name: string, phone: string, slot: string, office?: string, kind?: Prio): Promise<Ticket> {
+  if (sb) {
+    // The server assigns the ticket number, so a citizen cannot touch other people's tickets.
+    const { data, error } = await sb.rpc('queue_book', { p_service: service, p_name: name, p_phone: phone, p_slot: slot, p_office: office ?? null, p_kind: kind ?? null })
+    if (error || !data) throw new Error(error?.message ?? 'booking failed')
+    const ticket = data as Ticket
+    localStorage.setItem(MY_KEY, String(ticket.num))
+    await pull()
+    return ticket
+  }
   let t!: Ticket
   await mutate(s => { t = { num: s.nextNum++, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
   localStorage.setItem(MY_KEY, String(t.num))
