@@ -3,8 +3,17 @@ import { useI18n } from './i18n'
 import { Method, login, logout, norm, register, useUser, valid } from './auth'
 import { ALink, Btn, Card, cx } from './ui'
 
+type L3 = [string, string, string]
+const GENERIC: L3 = ['Something went wrong. Please try again in a few minutes.', 'Une erreur est survenue. Réessayez dans quelques minutes.', 'وقع خطأ. حاول مرة أخرى بعد دقائق.']
+const HINT: L3 = [
+  'Your account is stored securely. Your password is never visible to anyone. Your name and phone number are visible only to you and to the staff of the office you book with.',
+  'Votre compte est stocké de façon sécurisée. Personne ne peut voir votre mot de passe. Votre nom et votre téléphone ne sont visibles que par vous et par le personnel du bureau où vous réservez.',
+  'حسابك محفوظ بشكل آمن، ولا أحد يستطيع رؤية كلمة السر. اسمك ورقم هاتفك لا يراهما إلا أنت وموظفو المكتب الذي تحجز فيه.'
+]
+
 export default function Account({ required }: { required?: boolean }) {
-  const { t } = useI18n(); const user = useUser()
+  const { t, lang } = useI18n(); const user = useUser()
+  const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
   const [mode, setMode] = useState<'in' | 'up'>('in')
   const [m, setM] = useState<Method>('email')
   const [f, setF] = useState({ name: '', cnie: '', id: '', pw: '' })
@@ -22,7 +31,7 @@ export default function Account({ required }: { required?: boolean }) {
     setBusy(true)
     const r = mode === 'up' ? await register(f.name.trim(), f.cnie, m, f.id, f.pw) : await login(m, f.id, f.pw)
     setBusy(false)
-    if (r === 'exists') setErr(t('u.eExists')); else if (r === 'invalid') setErr(t('u.eInvalid')); else if (!required) location.hash = '#/citizen'
+    if (r === 'exists') setErr(t('u.eExists')); else if (r === 'invalid') setErr(t('u.eInvalid')); else if (r === 'error') setErr(GENERIC[li]); else if (!required) location.hash = '#/citizen'
   }
 
   if (user) return (
@@ -54,7 +63,7 @@ export default function Account({ required }: { required?: boolean }) {
         <label className="block text-sm text-muted">{t('u.pass')}<input className={field} type="password" dir="ltr" value={f.pw} onChange={e => setF({ ...f, pw: e.target.value })} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} onKeyDown={e => e.key === 'Enter' && submit()} /></label>
         <p className="min-h-[1.25rem] text-sm text-red-300" role="alert">{err}</p>
         <Btn className="w-full" disabled={busy} onClick={submit}>{busy ? '…' : t(mode === 'in' ? 'u.signin' : 'u.register')}</Btn>
-        <p className="text-xs leading-relaxed text-muted/80">{t('u.hint')}</p>
+        <p className="text-xs leading-relaxed text-muted/80">{HINT[li]}</p>
       </div>
     </div>
   )
