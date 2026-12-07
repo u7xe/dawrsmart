@@ -102,7 +102,7 @@ export const skipped = (s: State, office?: string) => inOffice(s, office).filter
 
 export async function book(service: string, name: string, phone: string, slot: string, office?: string, kind?: Prio): Promise<Ticket> {
   let t!: Ticket
-  await mutate(s => { const o = office ?? DEFAULT_OFFICE; const no = Math.max(0, ...s.tickets.filter(x => where(x) === o).map(disp)) + 1; t = { num: s.nextNum++, no, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
+  await mutate(s => { const o = office ?? DEFAULT_OFFICE; if (isPast(slot)) throw new Error('past'); if (slotCount(s, slot, o) >= CAP) throw new Error('full'); const no = Math.max(0, ...s.tickets.filter(x => where(x) === o).map(disp)) + 1; t = { num: s.nextNum++, no, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
   localStorage.setItem(MY_KEY, String(t.num))
   return t
 }
@@ -128,5 +128,16 @@ export const resetDemo = () => { localStorage.removeItem(MY_KEY); if (!sb) save(
 
 // Smart slots: typical hourly demand (9h..15h) + live bookings on the slot
 const BASE = [2, 3, 3, 1, 0, 1, 1]
-export const slotLoad = (s: State, slot: string) =>
-  (BASE[Number(slot.slice(0, 2)) - 9] ?? 1) + s.tickets.filter(t => t.slot === slot && (t.status === 'waiting' || t.status === 'serving')).length
+export const slotLoad = (s: State, slot: string, office?: string) =>
+  (BASE[Number(slot.slice(0, 2)) - 9] ?? 1) + slotCount(s, slot, office)
+
+// Real capacity: at most CAP people per time slot, per office. Past slots are closed.
+export const CAP = 4
+export const isPast = (slot: string) => { const [h, m] = slot.split(':').map(Number); const d = new Date(); return h * 60 + m <= d.getHours() * 60 + d.getMinutes() }
+export const slotCount = (s: State, slot: string, office?: string) =>
+  s.tickets.filter(t => t.slot === slot && (t.status === 'waiting' || t.status === 'serving') && (!office || where(t) === office)).length
+export const SLOT_ERR: Record<'full' | 'past' | 'none', [string, string, string]> = {
+  full: ['This time slot is full. Choose another.', 'Ce créneau est complet. Choisissez-en un autre.', 'هذا الموعد ممتلئ. اختر موعداً آخر.'],
+  past: ['This time has passed. Choose another.', 'Cet horaire est passé. Choisissez-en un autre.', 'فات هذا الوقت. اختر موعداً آخر.'],
+  none: ['No time slots left today at this office. Try another office or come back tomorrow.', 'Plus de créneaux aujourd’hui dans ce bureau. Essayez un autre bureau ou revenez demain.', 'لا توجد مواعيد متبقية اليوم في هذا المكتب. جرّب مكتباً آخر أو عد غداً.']
+}

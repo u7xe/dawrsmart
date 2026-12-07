@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { DEFAULT_OFFICE, FAIL, MY_KEY, disp, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
+import { CAP, DEFAULT_OFFICE, FAIL, MY_KEY, SLOT_ERR, disp, isPast, slotCount, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
 import { AT, AT_MSG, CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
@@ -50,8 +50,10 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     }, () => setLoc('denied'), { timeout: 10000, maximumAge: 300000 })
   }
   const st = useStore()
-  const loads = slots().map(sl => [sl, slotLoad(st, sl)] as [string, number])
-  const best = loads.reduce((a, b) => (b[1] < a[1] ? b : a))[0]
+  const loads = slots().map(sl => [sl, slotLoad(st, sl, office)] as [string, number])
+  const open = (sl: string) => !isPast(sl) && slotCount(st, sl, office) < CAP
+  const free = loads.filter(l => open(l[0]))
+  const best = free.length ? free.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ''
   const dot = (n: number) => (n < 3 ? 'bg-green' : n < 5 ? 'bg-gold' : 'bg-red-400')
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const [ticked, setTicked] = useState<number[]>([])
@@ -69,9 +71,9 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     const e: Record<string, string> = {}
     if (f.name.trim().split(/\s+/).filter(w => w.length > 1).length < 2) e.name = t('c.eName')
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
-    if (!f.slot) e.slot = t('c.eSlot')
+    if (!f.slot) e.slot = t('c.eSlot'); else if (!open(f.slot)) e.slot = SLOT_ERR.full[li]
     setErr(e)
-    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num)).catch(() => setErr({ submit: FAIL[li] }))
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num)).catch((e: Error) => setErr(e.message === 'full' || e.message === 'past' ? { slot: SLOT_ERR[e.message as 'full' | 'past'][li] } : { submit: FAIL[li] }))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 
@@ -185,8 +187,8 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
           <label className="block text-sm text-muted">{t('c.name')}<input className={field} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /><em className="mt-1 block text-xs not-italic text-red-300">{err.name}</em></label>
           <label className="block text-sm text-muted">{t('c.phone')}<input className={field} dir="ltr" inputMode="tel" placeholder="06 12 34 56 78" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" /><em className="mt-1 block text-xs not-italic text-red-300">{err.phone}</em></label>
           <div className="text-sm text-muted">{t('c.slot')}
-            <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7" dir="ltr">{loads.map(([sl, n]) => <button key={sl} type="button" aria-pressed={f.slot === sl} onClick={() => setF({ ...f, slot: sl })} className={cx('relative h-10 rounded-lg border text-sm tabular-nums transition-colors', f.slot === sl ? 'border-gold bg-gold-tint text-gold' : 'border-line text-ink hover:bg-raise', sl === best && f.slot !== sl && 'border-green-dark')}>{sl}<span className={cx('absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full', dot(n))} /></button>)}</div>
-            <button type="button" onClick={() => setF({ ...f, slot: best })} className="mt-3 text-sm text-green hover:underline">{t('c.best', { n: best })}</button>
+            <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7" dir="ltr">{loads.map(([sl, n]) => <button key={sl} type="button" aria-pressed={f.slot === sl} disabled={!open(sl)} onClick={() => setF({ ...f, slot: sl })} className={cx('relative h-10 rounded-lg border text-sm tabular-nums transition-colors', !open(sl) && 'pointer-events-none line-through opacity-40', f.slot === sl ? 'border-gold bg-gold-tint text-gold' : 'border-line text-ink hover:bg-raise', sl === best && f.slot !== sl && 'border-green-dark')}>{sl}<span className={cx('absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full', dot(n))} /></button>)}</div>
+            {best ? <button type="button" onClick={() => setF({ ...f, slot: best })} className="mt-3 text-sm text-green hover:underline">{t('c.best', { n: best })}</button> : <p className="mt-3 text-sm text-gold">{SLOT_ERR.none[li]}</p>}
             <p className="mt-1 text-xs text-muted/80">{t('c.legend')}</p>
             <em className="mt-1 block text-xs not-italic text-red-300">{err.slot}</em>
           </div>
