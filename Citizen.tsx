@@ -7,6 +7,9 @@ import { CITIES, OFFICES, km, mapsUrl } from './offices'
 import { CROWD, CROWD_STYLE, DOC_LINK, FEES, FILE, HEAD, LABEL, LATE, LINKS, MORE, NOTES, PRE, PRIO, WHERE } from './info'
 import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 
+// Missing documents do not block the booking; the citizen is warned instead.
+const WARN_DOCS = ['You are missing {n} document(s). You can still book, but the office may ask you to come back with them.', 'Il vous manque {n} pièce(s). Vous pouvez réserver, mais le bureau peut vous demander de revenir avec.', 'ينقصك {n} وثيقة. يمكنك الحجز، لكن قد يطلب منك المكتب العودة بها.']
+
 export default function Citizen({ id }: { id?: string }) {
   const s = useStore()
   const pre = id?.startsWith('s-') ? id.slice(2) : ''
@@ -141,13 +144,13 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
               </li>
             ))}
           </ul>
-          <p className="mt-4 h-5 text-sm text-gold">{!noBooking && ticked.length < docs.length ? t('c.allDocs') : ''}</p>
+          {!noBooking && missing.length > 0 && <p className="mt-4 rounded-xl border border-gold/30 bg-gold-tint p-3 text-sm text-gold" role="status">{WARN_DOCS[li].replace('{n}', String(missing.length))}</p>}
           {missing.length > 0 && <div className="mt-2 rounded-xl border border-line bg-panel p-4 text-sm">
             <div className="font-medium">{MORE.missing[li]} ({missing.length})</div>
             <ul className="mt-2 space-y-2">{missing.map(m => <li key={m.k}>{m.d}{WHERE[m.k] && <span className="block text-xs text-muted">{WHERE[m.k][li]}</span>}{DOC_LINK[m.k] && <a href={DOC_LINK[m.k]} target="_blank" rel="noopener noreferrer" className="block text-xs text-green hover:underline">{LINKS.getOnline[li]} · <span dir="ltr">{host(DOC_LINK[m.k])}</span></a>}</li>)}</ul>
             <a href={'mailto:?subject=' + encodeURIComponent('DawrSmart: ' + t('s.' + svc)) + '&body=' + encodeURIComponent(shareText().replace(/\n/g, '\r\n'))} className="mt-3 inline-block text-green hover:underline">{MORE.share[li]}</a>
           </div>}
-          <div className="mt-4 flex gap-3"><Btn variant="ghost" onClick={() => setStep(0)}>{t('c.back')}</Btn>{!noBooking && <Btn disabled={ticked.length < docs.length} onClick={() => setStep(2)}>{t('c.continue')}</Btn>}</div>
+          <div className="mt-4 flex gap-3"><Btn variant="ghost" onClick={() => setStep(0)}>{t('c.back')}</Btn>{!noBooking && <Btn onClick={() => setStep(2)}>{t('c.continue')}</Btn>}</div>
         </div>
       )}
 
@@ -184,6 +187,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
       {step === 3 && (
         <div className="space-y-5">
           <h1 className="text-2xl font-semibold">{t('c.s3')}</h1>
+          {missing.length > 0 && <p className="rounded-xl border border-gold/30 bg-gold-tint p-3 text-sm text-gold" role="status">{WARN_DOCS[li].replace('{n}', String(missing.length))}</p>}
           <label className="block text-sm text-muted">{t('c.name')}<input className={field} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /><em className="mt-1 block text-xs not-italic text-red-300">{err.name}</em></label>
           <label className="block text-sm text-muted">{t('c.phone')}<input className={field} dir="ltr" inputMode="tel" placeholder="06 12 34 56 78" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" /><em className="mt-1 block text-xs not-italic text-red-300">{err.phone}</em></label>
           <div className="text-sm text-muted">{t('c.slot')}
