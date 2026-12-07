@@ -83,7 +83,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot'); else if (!open(f.slot)) e.slot = SLOT_ERR.full[li]
     setErr(e)
-    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num)).catch((e: Error) => setErr(e.message === 'full' || e.message === 'past' ? { slot: SLOT_ERR[e.message as 'full' | 'past'][li] } : { submit: FAIL[li] }))
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num)).catch((e: Error) => setErr(['full', 'past', 'limit'].includes(e.message) ? { slot: SLOT_ERR[e.message as 'full' | 'past' | 'limit'][li] } : { submit: FAIL[li] }))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 

@@ -55,10 +55,19 @@ function snapshot(): State {
 }
 function save(s: State) { raw = JSON.stringify(s); localStorage.setItem(KEY, raw); cache = s; emit() }
 
+// Names and phones are not in the public queue: they live in ticket_private, which the server
+// only returns to the ticket's owner and to clerks. They are merged in here, on the device.
+let priv: Record<number, { name: string; phone: string }> = {}
+const withPriv = (s: State): State => ({ ...s, tickets: s.tickets.map(t => ({ ...t, name: priv[t.num]?.name ?? t.name ?? '', phone: priv[t.num]?.phone ?? t.phone ?? '' })) })
+
 async function pull() {
   if (!sb) return
-  const { data } = await sb.from('queue_state').select('data').eq('id', 'main').maybeSingle()
-  if (data) { cache = data.data as State; emit() }
+  const [q, p] = await Promise.all([
+    sb.from('queue_state').select('data').eq('id', 'main').maybeSingle(),
+    sb.from('ticket_private').select('num,name,phone')
+  ])
+  if (p.data) priv = Object.fromEntries(p.data.map(r => [r.num, { name: r.name, phone: r.phone }]))
+  if (q.data) { cache = withPriv(q.data.data as State); emit() }
 }
 let started = false
 function startRemote() {
@@ -86,9 +95,10 @@ async function mutate(fn: (s: State) => void): Promise<void> {
     const { data, error } = await sb.from('queue_state').select('data,version').eq('id', 'main').single()
     if (error || !data) throw new Error('read failed')
     const s = clone(data.data as State); fn(s)
-    const { data: ok, error: e2 } = await sb.from('queue_state').update({ data: s, version: data.version + 1 }).eq('id', 'main').eq('version', data.version).select('version')
+    // Only clerks can write: the server checks the role (dawr_clerk_write).
+    const { data: ok, error: e2 } = await sb.rpc('dawr_clerk_write', { p_data: s, p_version: data.version })
     if (e2) throw new Error('write failed')
-    if (ok && ok.length) { cache = s; emit(); return }
+    if (ok === true) { cache = withPriv(s); emit(); return }
   }
   throw new Error('too many conflicts')
 }
@@ -101,6 +111,15 @@ export const waiting = (s: State, office?: string) => inOffice(s, office).filter
 export const skipped = (s: State, office?: string) => inOffice(s, office).filter(t => t.status === 'skipped').sort((a, b) => a.num - b.num)
 
 export async function book(service: string, name: string, phone: string, slot: string, office?: string, kind?: Prio): Promise<Ticket> {
+  if (sb) {
+    // Booking runs on the server: it checks the slot, the capacity and the limit per account.
+    const { data, error } = await sb.rpc('dawr_book', { p_service: service, p_name: name, p_phone: phone, p_slot: slot, p_office: office ?? DEFAULT_OFFICE, p_kind: kind ?? null })
+    if (error) throw new Error(/full|past|limit/.exec(error.message)?.[0] ?? 'failed')
+    const tk = { ...(data as Ticket), name, phone }
+    localStorage.setItem(MY_KEY, String(tk.num))
+    await pull()
+    return tk
+  }
   let t!: Ticket
   await mutate(s => { const o = office ?? DEFAULT_OFFICE; if (isPast(slot)) throw new Error('past'); if (slotCount(s, slot, o) >= CAP) throw new Error('full'); const no = Math.max(0, ...s.tickets.filter(x => where(x) === o).map(disp)) + 1; t = { num: s.nextNum++, no, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
   localStorage.setItem(MY_KEY, String(t.num))
@@ -136,8 +155,9 @@ export const CAP = 4
 export const isPast = (slot: string) => { const [h, m] = slot.split(':').map(Number); const d = new Date(); return h * 60 + m <= d.getHours() * 60 + d.getMinutes() }
 export const slotCount = (s: State, slot: string, office?: string) =>
   s.tickets.filter(t => t.slot === slot && (t.status === 'waiting' || t.status === 'serving') && (!office || where(t) === office)).length
-export const SLOT_ERR: Record<'full' | 'past' | 'none', [string, string, string]> = {
+export const SLOT_ERR: Record<'full' | 'past' | 'limit' | 'none', [string, string, string]> = {
   full: ['This time slot is full. Choose another.', 'Ce créneau est complet. Choisissez-en un autre.', 'هذا الموعد ممتلئ. اختر موعداً آخر.'],
   past: ['This time has passed. Choose another.', 'Cet horaire est passé. Choisissez-en un autre.', 'فات هذا الوقت. اختر موعداً آخر.'],
+  limit: ['You already have 3 active tickets. Finish one before booking another.', 'Vous avez déjà 3 tickets actifs. Terminez-en un avant d’en réserver un autre.', 'لديك 3 تذاكر نشطة. أنهِ إحداها قبل حجز تذكرة أخرى.'],
   none: ['No time slots left today at this office. Try another office or come back tomorrow.', 'Plus de créneaux aujourd’hui dans ce bureau. Essayez un autre bureau ou revenez demain.', 'لا توجد مواعيد متبقية اليوم في هذا المكتب. جرّب مكتباً آخر أو عد غداً.']
 }

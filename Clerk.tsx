@@ -56,7 +56,7 @@ export default function Clerk() {
                   <span className="font-semibold tabular-nums">#{disp(x)}</span><span className="font-medium">{x.name}</span>
                   {x.priority && <span className="rounded-full border border-gold bg-gold-tint px-2.5 py-0.5 text-xs font-medium text-gold">★ {x.kind ? PRIO[x.kind][li] : PRIO.col[li]}</span>}
                 </div>
-                <div className="mt-1 flex flex-wrap items-center gap-2 text-muted"><span>{t('s.' + x.service)}</span><span className="tabular-nums" dir="ltr">{x.slot}</span><Badge s={x.status} /></div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-muted"><span>{t('s.' + x.service)}</span><span className="tabular-nums" dir="ltr">{x.slot}</span>{x.phone && <span dir="ltr">{x.phone}</span>}<Badge s={x.status} /></div>
               </div>
               <label className="flex w-full flex-col gap-1 text-xs text-muted sm:w-60">{HEAD.file[li]}
                 <select value={x.file ?? ''} onChange={e => run(setFile(x.num, e.target.value as FileState | ''))} className={cx('h-11 w-full rounded-xl border bg-raise px-3 text-sm', x.file === 'ready' ? 'border-green text-green' : x.file ? 'border-gold text-gold' : 'border-line text-ink')}><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select>
