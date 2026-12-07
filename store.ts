@@ -5,7 +5,7 @@ export type Status = 'waiting' | 'serving' | 'done' | 'skipped'
 export type Crowd = 'busy' | 'medium' | 'empty'
 export type FileState = 'received' | 'processing' | 'ready'
 export type Prio = 'elderly' | 'pregnant' | 'disabled'
-export interface Ticket { file?: FileState; kind?: Prio; num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
+export interface Ticket { no?: number; file?: FileState; kind?: Prio; num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
 export interface State { tickets: Ticket[]; nextNum: number; crowd?: Record<string, Crowd> }
 
 const KEY = 'dawrsmart:v1'
@@ -20,6 +20,8 @@ export const isLive = !!sb
 // Tickets booked before offices existed have no office: they belong to this one.
 export const DEFAULT_OFFICE = 'mediouna-commune'
 const where = (t: Ticket) => t.office ?? DEFAULT_OFFICE
+// Number shown to people: each office counts from 1. `num` stays the unique internal id (links, QR codes).
+export const disp = (t: Ticket) => t.no ?? t.num
 
 const NAMES = ['Fatima Zahra El Idrissi', 'Youssef Benani', 'Khadija Alaoui', 'Omar Tazi', 'Salma Berrada', 'Hamza Chraibi', 'Imane Lahlou', 'Mehdi Fassi']
 const SVC = ['residence', 'cnie', 'birth', 'legal']
@@ -96,7 +98,7 @@ export const skipped = (s: State, office?: string) => inOffice(s, office).filter
 
 export async function book(service: string, name: string, phone: string, slot: string, office?: string, kind?: Prio): Promise<Ticket> {
   let t!: Ticket
-  await mutate(s => { t = { num: s.nextNum++, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
+  await mutate(s => { const o = office ?? DEFAULT_OFFICE; const no = Math.max(0, ...s.tickets.filter(x => where(x) === o).map(disp)) + 1; t = { num: s.nextNum++, no, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
   localStorage.setItem(MY_KEY, String(t.num))
   return t
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { DEFAULT_OFFICE, MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
+import { DEFAULT_OFFICE, MY_KEY, disp, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
 import { AT, AT_MSG, CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
@@ -213,20 +213,20 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
   const msg = ticket.status === 'skipped' ? LATE[li] : ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
   const [notif, setNotif] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'denied')
   useEffect(() => {
-    document.title = ticket.status === 'serving' ? `#${ticket.num} ${t('t.serving')}` : `#${ticket.num} - ${ahead} ${t('t.ahead')}`
+    document.title = ticket.status === 'serving' ? `#${disp(ticket)} ${t('t.serving')}` : `#${disp(ticket)} - ${ahead} ${t('t.ahead')}`
     return () => { document.title = 'DawrSmart · دورك ذكي' }
   }, [ticket.status, ticket.num, ahead])
   useEffect(() => {
     if (notif !== 'granted') return
-    if (ticket.status === 'skipped') new Notification(`#${ticket.num}`, { body: LATE[li] })
-    else if (ticket.status === 'serving') new Notification(`#${ticket.num}`, { body: t('t.serving') })
-    else if (ticket.status === 'waiting' && ahead <= 2) new Notification(`#${ticket.num}`, { body: `${ahead} ${t('t.ahead')}` })
+    if (ticket.status === 'skipped') new Notification(`#${disp(ticket)}`, { body: LATE[li] })
+    else if (ticket.status === 'serving') new Notification(`#${disp(ticket)}`, { body: t('t.serving') })
+    else if (ticket.status === 'waiting' && ahead <= 2) new Notification(`#${disp(ticket)}`, { body: `${ahead} ${t('t.ahead')}` })
   }, [ticket.status, ahead, ticket.recalls, notif])
   const ics = () => {
     const [h, m] = ticket.slot.split(':').map(Number), d = new Date()
     const st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
     const f = (x: Date) => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
-    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DawrSmart//EN', 'BEGIN:VEVENT', `UID:${ticket.num}-${st.getTime()}@dawrsmart`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(st)}`, `DTEND:${f(new Date(st.getTime() + 1800000))}`, `SUMMARY:${t('s.' + ticket.service)} #${ticket.num}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+    const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DawrSmart//EN', 'BEGIN:VEVENT', `UID:${ticket.num}-${st.getTime()}@dawrsmart`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(st)}`, `DTEND:${f(new Date(st.getTime() + 1800000))}`, `SUMMARY:${t('s.' + ticket.service)} #${disp(ticket)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'text/calendar' })); a.download = `dawrsmart-${ticket.num}.ics`; a.click()
   }
   const office = OFFICES.find(o => o.id === ticket.office)
@@ -237,7 +237,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
         <div className="flex items-start justify-between gap-6">
           <div>
             <div className="text-sm text-muted">{t('t.yours')} · {t('s.' + ticket.service)}</div>
-            <div key={ticket.num} className="mt-2 text-7xl font-semibold tabular-nums text-gold">#{ticket.num}</div>
+            <div key={ticket.num} className="mt-2 text-7xl font-semibold tabular-nums text-gold">#{disp(ticket)}</div>
             <div className="mt-3 text-sm text-muted">{ticket.name} · <span dir="ltr">{ticket.slot}</span></div>
             {office && <a href={mapsUrl(office)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-green hover:underline">{t('o.' + office.id)}, {t('c.directions')}</a>}
           </div>
@@ -251,7 +251,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
           {office && <div className="flex justify-between gap-3"><span className="text-muted">{HEAD.crowd[li]}</span><span className={cx('rounded-full border px-2.5 py-0.5 text-xs', CROWD_STYLE[s.crowd?.[office.id] ?? 'none'])}>{CROWD[s.crowd?.[office.id] ?? 'none'][li]}</span></div>}
         </div>
         <div className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-6">
-          <Stat label={t('t.now')} value={cur ? `#${cur.num}` : '—'} />
+          <Stat label={t('t.now')} value={cur ? `#${disp(cur)}` : '—'} />
           <Stat label={t('t.ahead')} value={ticket.status === 'waiting' ? ahead : 0} tone="gold" />
           <Stat label={t('t.wait')} value={<span key={ahead} className="pop inline-block">{ticket.status === 'waiting' ? ahead * avg : 0}<span className="text-base text-muted"> {t('t.min')}</span></span>} />
         </div>

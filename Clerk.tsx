@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useI18n } from './i18n'
 import { OFFICES } from './offices'
 import { CROWD, CROWD_STYLE, FILE, HEAD, PRIO } from './info'
-import { DEFAULT_OFFICE, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
+import { DEFAULT_OFFICE, disp, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
 
 export default function Clerk() {
@@ -32,18 +32,18 @@ export default function Clerk() {
       </Card>
       {wait.some(x => x.priority) && <div className="pop mb-6 rounded-2xl border border-gold bg-gold-tint p-4 text-gold" role="status">
         <div className="font-medium">★ {PRIO.waiting[li]}</div>
-        <div className="mt-2 flex flex-wrap gap-2 text-sm">{wait.filter(x => x.priority).map(x => <span key={x.num} className="rounded-full border border-gold/40 px-3 py-1">#{x.num} · {x.name}{x.kind ? ' · ' + PRIO[x.kind][li] : ''}</span>)}</div>
+        <div className="mt-2 flex flex-wrap gap-2 text-sm">{wait.filter(x => x.priority).map(x => <span key={x.num} className="rounded-full border border-gold/40 px-3 py-1">#{disp(x)} · {x.name}{x.kind ? ' · ' + PRIO[x.kind][li] : ''}</span>)}</div>
       </div>}
       <div className="grid gap-6 lg:grid-cols-5">
         <div className="space-y-4 lg:col-span-5 lg:mx-auto lg:w-full lg:max-w-xl">
           <Card className={cx('!p-8', cur && '!border-green-dark')}>
             <div className="text-sm text-muted">{t('k.current')}</div>
-            <div key={cur?.num} className="pop mt-2 text-8xl font-semibold tabular-nums">{cur ? `#${cur.num}` : '—'}</div>
+            <div key={cur?.num} className="pop mt-2 text-8xl font-semibold tabular-nums">{cur ? `#${disp(cur)}` : '—'}</div>
             <div className="mt-3 min-h-[2.5rem] text-muted">{cur ? <>{cur.priority && <span className="me-2 text-gold">★ {cur.kind ? PRIO[cur.kind][li] : PRIO.col[li]}</span>}{cur.name}<br /><span className="text-sm">{t('s.' + cur.service)}</span></> : t('k.none')}</div>
           </Card>
           <button onClick={() => nextCitizen(office)} disabled={noMore} className="h-24 w-full rounded-2xl bg-green-dark text-2xl font-semibold tracking-wide text-white shadow-lg shadow-green/10 transition hover:bg-green active:scale-[.99] disabled:opacity-40 disabled:pointer-events-none">{t('k.next')}</button>
           <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={() => skipCurrent(office)} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={() => recall(office)} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
-          {skp.length > 0 && <Card className="!p-4"><div className="mb-2 px-2 text-sm text-muted">{t('k.skipped')}</div>{skp.map(x => <div key={x.num} className="flex items-center justify-between rounded-lg px-2 py-2"><span className="tabular-nums">#{x.num} · {x.name}</span><button onClick={() => requeue(x.num)} className="text-sm text-gold hover:underline">{t('k.requeue')}</button></div>)}</Card>}
+          {skp.length > 0 && <Card className="!p-4"><div className="mb-2 px-2 text-sm text-muted">{t('k.skipped')}</div>{skp.map(x => <div key={x.num} className="flex items-center justify-between rounded-lg px-2 py-2"><span className="tabular-nums">#{disp(x)} · {x.name}</span><button onClick={() => requeue(x.num)} className="text-sm text-gold hover:underline">{t('k.requeue')}</button></div>)}</Card>}
         </div>
         <Card className="overflow-hidden !p-0 lg:col-span-5">
           <div className="border-b border-line px-6 py-4 font-medium">{t('k.today')}</div>
@@ -52,7 +52,7 @@ export default function Clerk() {
             <li key={x.num} className={cx('flex flex-wrap items-center justify-between gap-3 border-b border-line/60 px-4 py-3 text-sm last:border-0', x.status === 'serving' && 'bg-green-tint')}>
               <div className="min-w-0 flex-1 basis-60">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold tabular-nums">#{x.num}</span><span className="font-medium">{x.name}</span>
+                  <span className="font-semibold tabular-nums">#{disp(x)}</span><span className="font-medium">{x.name}</span>
                   {x.priority && <span className="rounded-full border border-gold bg-gold-tint px-2.5 py-0.5 text-xs font-medium text-gold">★ {x.kind ? PRIO[x.kind][li] : PRIO.col[li]}</span>}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-muted"><span>{t('s.' + x.service)}</span><span className="tabular-nums" dir="ltr">{x.slot}</span><Badge s={x.status} /></div>
