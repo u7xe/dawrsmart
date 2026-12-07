@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
+import { DEFAULT_OFFICE, MY_KEY, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
 import { AT, AT_MSG, CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
@@ -207,8 +207,8 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
 function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
   const { t, lang } = useI18n(); const s = useStore()
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
-  const cur = serving(s)
-  const ahead = Math.max(0, waiting(s).findIndex(x => x.num === ticket.num))
+  const cur = serving(s, ticket.office ?? DEFAULT_OFFICE)
+  const ahead = Math.max(0, waiting(s, ticket.office ?? DEFAULT_OFFICE).findIndex(x => x.num === ticket.num))
   const avg = SERVICES.find(x => x.id === ticket.service)?.avg ?? 5
   const msg = ticket.status === 'skipped' ? LATE[li] : ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
   const [notif, setNotif] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'denied')

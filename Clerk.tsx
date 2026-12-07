@@ -2,16 +2,17 @@ import { useState } from 'react'
 import { useI18n } from './i18n'
 import { OFFICES } from './offices'
 import { CROWD, CROWD_STYLE, FILE, HEAD, PRIO } from './info'
-import { nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
+import { DEFAULT_OFFICE, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
 
 export default function Clerk() {
   const { t, lang } = useI18n(); const s = useStore()
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
-  const [office, setOffice] = useState('mediouna-commune')
+  const [office, setOffice] = useState(DEFAULT_OFFICE)
   const level = s.crowd?.[office] ?? 'none'
-  const cur = serving(s), wait = waiting(s), skp = skipped(s)
-  const served = s.tickets.filter(x => x.status === 'done').length
+  // Everything below belongs to the office chosen above: each office has its own queue.
+  const cur = serving(s, office), wait = waiting(s, office), skp = skipped(s, office)
+  const served = s.tickets.filter(x => x.status === 'done' && (x.office ?? DEFAULT_OFFICE) === office).length
   const noMore = !cur && !wait.length
   return (
     <div className="mx-auto max-w-7xl px-4 py-12">
@@ -21,8 +22,11 @@ export default function Clerk() {
       </div>
       <Card className="mb-6 !p-5">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-medium">{HEAD.crowd[li]}</span>
+          <span className="font-medium">{HEAD.office[li]}</span>
           <select aria-label={HEAD.office[li]} value={office} onChange={e => setOffice(e.target.value)} className="h-10 rounded-xl border border-line bg-raise px-3 text-sm text-ink">{OFFICES.map(o => <option key={o.id} value={o.id}>{t('o.' + o.id)}</option>)}</select>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className="font-medium">{HEAD.crowd[li]}</span>
           <div className="flex flex-wrap gap-2">{(['busy', 'medium', 'empty', 'none'] as const).map(c => <button key={c} type="button" aria-pressed={level === c} onClick={() => setCrowd(office, c === 'none' ? '' : c)} className={cx('h-10 rounded-full border px-4 text-sm', level === c ? CROWD_STYLE[c] : 'border-line text-muted hover:text-ink')}>{CROWD[c][li]}</button>)}</div>
         </div>
       </Card>
@@ -37,8 +41,8 @@ export default function Clerk() {
             <div key={cur?.num} className="pop mt-2 text-8xl font-semibold tabular-nums">{cur ? `#${cur.num}` : '—'}</div>
             <div className="mt-3 min-h-[2.5rem] text-muted">{cur ? <>{cur.priority && <span className="me-2 text-gold">★ {cur.kind ? PRIO[cur.kind][li] : PRIO.col[li]}</span>}{cur.name}<br /><span className="text-sm">{t('s.' + cur.service)}</span></> : t('k.none')}</div>
           </Card>
-          <button onClick={nextCitizen} disabled={noMore} className="h-24 w-full rounded-2xl bg-green-dark text-2xl font-semibold tracking-wide text-white shadow-lg shadow-green/10 transition hover:bg-green active:scale-[.99] disabled:opacity-40 disabled:pointer-events-none">{t('k.next')}</button>
-          <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={skipCurrent} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={recall} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
+          <button onClick={() => nextCitizen(office)} disabled={noMore} className="h-24 w-full rounded-2xl bg-green-dark text-2xl font-semibold tracking-wide text-white shadow-lg shadow-green/10 transition hover:bg-green active:scale-[.99] disabled:opacity-40 disabled:pointer-events-none">{t('k.next')}</button>
+          <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={() => skipCurrent(office)} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={() => recall(office)} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
           {skp.length > 0 && <Card className="!p-4"><div className="mb-2 px-2 text-sm text-muted">{t('k.skipped')}</div>{skp.map(x => <div key={x.num} className="flex items-center justify-between rounded-lg px-2 py-2"><span className="tabular-nums">#{x.num} · {x.name}</span><button onClick={() => requeue(x.num)} className="text-sm text-gold hover:underline">{t('k.requeue')}</button></div>)}</Card>}
         </div>
         <Card className="overflow-hidden !p-0 lg:col-span-5">

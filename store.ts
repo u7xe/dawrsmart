@@ -17,6 +17,10 @@ const SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined
 export const sb = SB_URL && SB_KEY ? createClient(SB_URL, SB_KEY) : null
 export const isLive = !!sb
 
+// Tickets booked before offices existed have no office: they belong to this one.
+export const DEFAULT_OFFICE = 'mediouna-commune'
+const where = (t: Ticket) => t.office ?? DEFAULT_OFFICE
+
 const NAMES = ['Fatima Zahra El Idrissi', 'Youssef Benani', 'Khadija Alaoui', 'Omar Tazi', 'Salma Berrada', 'Hamza Chraibi', 'Imane Lahlou', 'Mehdi Fassi']
 const SVC = ['residence', 'cnie', 'birth', 'legal']
 const STAT: Status[] = ['done', 'done', 'done', 'serving', 'waiting', 'waiting', 'waiting', 'waiting']
@@ -26,7 +30,7 @@ export const slots = () => Array.from({ length: 14 }, (_, i) => `${String(9 + Ma
 function seed(): State {
   const tickets: Ticket[] = NAMES.map((name, i) => ({
     num: 15 + i, service: SVC[i % 4], name, phone: `06${String(10000000 + i * 913471).slice(0, 8)}`,
-    slot: slots()[i], status: STAT[i], recalls: 0, office: 'mediouna-commune', at: Date.now() - (8 - i) * 600000
+    slot: slots()[i], status: STAT[i], recalls: 0, office: DEFAULT_OFFICE, at: Date.now() - (8 - i) * 600000
   }))
   return { tickets, nextNum: 23 }
 }
@@ -83,9 +87,12 @@ async function mutate(fn: (s: State) => void) {
   }
 }
 
-export const serving = (s: State) => s.tickets.find(t => t.status === 'serving')
-export const waiting = (s: State) => s.tickets.filter(t => t.status === 'waiting').sort((a, b) => Number(!!b.priority) - Number(!!a.priority) || a.num - b.num)
-export const skipped = (s: State) => s.tickets.filter(t => t.status === 'skipped').sort((a, b) => a.num - b.num)
+// One independent queue per office. Pass the office id to get that office's queue;
+// without it you get every ticket (used by the statistics page).
+const inOffice = (s: State, office?: string) => (office ? s.tickets.filter(t => where(t) === office) : s.tickets)
+export const serving = (s: State, office?: string) => inOffice(s, office).find(t => t.status === 'serving')
+export const waiting = (s: State, office?: string) => inOffice(s, office).filter(t => t.status === 'waiting').sort((a, b) => Number(!!b.priority) - Number(!!a.priority) || a.num - b.num)
+export const skipped = (s: State, office?: string) => inOffice(s, office).filter(t => t.status === 'skipped').sort((a, b) => a.num - b.num)
 
 export async function book(service: string, name: string, phone: string, slot: string, office?: string, kind?: Prio): Promise<Ticket> {
   let t!: Ticket
@@ -93,15 +100,16 @@ export async function book(service: string, name: string, phone: string, slot: s
   localStorage.setItem(MY_KEY, String(t.num))
   return t
 }
-export const nextCitizen = () => mutate(s => {
-  const c = serving(s); if (c) c.status = 'done'
-  const n = waiting(s)[0]; if (n) { n.status = 'serving'; n.recalls = 0 }
+// Clerk actions only touch the queue of the office they are working in.
+export const nextCitizen = (office?: string) => mutate(s => {
+  const c = serving(s, office); if (c) c.status = 'done'
+  const n = waiting(s, office)[0]; if (n) { n.status = 'serving'; n.recalls = 0 }
 })
-export const skipCurrent = () => mutate(s => { const c = serving(s); if (c) c.status = 'skipped' })
-export const recall = () => mutate(s => {
-  const c = serving(s)
+export const skipCurrent = (office?: string) => mutate(s => { const c = serving(s, office); if (c) c.status = 'skipped' })
+export const recall = (office?: string) => mutate(s => {
+  const c = serving(s, office)
   if (c) c.recalls++
-  else { const k = skipped(s).pop(); if (k) { k.status = 'serving'; k.recalls = 1 } }
+  else { const k = skipped(s, office).pop(); if (k) { k.status = 'serving'; k.recalls = 1 } }
 })
 export const requeue = (num: number) => mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.status = 'waiting' })
 export const setCrowd = (office: string, c: Crowd | '') => mutate(s => {
