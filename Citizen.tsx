@@ -10,6 +10,13 @@ import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 // Missing documents do not block the booking; the citizen is warned instead.
 const WARN_DOCS = ['You are missing {n} document(s). You can still book, but the office may ask you to come back with them.', 'Il vous manque {n} pièce(s). Vous pouvez réserver, mais le bureau peut vous demander de revenir avec.', 'ينقصك {n} وثيقة. يمكنك الحجز، لكن قد يطلب منك المكتب العودة بها.']
 
+const GUIDE_T: [string, string, string] = ['What to do now', 'Que faire maintenant', 'ماذا تفعل الآن']
+const GUIDE: [string, string, string][] = [
+  ['Bring the documents for your service', 'Apportez les pièces de votre service', 'أحضر وثائق الخدمة التي حجزت لها'],
+  ['Arrive a few minutes before your time', 'Arrivez quelques minutes avant votre horaire', 'احضر قبل موعدك بدقائق'],
+  ['Watch this page: it updates live, and you get an alert when your turn is close', 'Suivez cette page : elle se met à jour en direct et vous êtes alerté quand votre tour approche', 'تابع هذه الصفحة، فهي تتحدث مباشرة، وسيصلك تنبيه عند اقتراب دورك']
+]
+
 export default function Citizen({ id }: { id?: string }) {
   const s = useStore()
   const pre = id?.startsWith('s-') ? id.slice(2) : ''
@@ -246,7 +253,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
             <div className="text-sm text-muted">{t('t.yours')} · {t('s.' + ticket.service)}</div>
             <div key={ticket.num} className="mt-2 text-7xl font-semibold tabular-nums text-gold">#{disp(ticket)}</div>
             <div className="mt-3 text-sm text-muted">{ticket.name} · <span dir="ltr">{ticket.slot}</span></div>
-            {office && <a href={mapsUrl(office)} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-green hover:underline">{t('o.' + office.id)}, {t('c.directions')}</a>}
+            {office && <div className="mt-4"><div className="text-lg font-medium">{t('o.' + office.id)}</div><a href={mapsUrl(office)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-green hover:underline">{t('c.directions')}</a></div>}
           </div>
           <div className="hidden text-center sm:block"><QR value={url} size={132} /><div className="mt-2 max-w-[132px] text-xs text-muted">{t('t.scan')}</div></div>
         </div>
@@ -262,6 +269,10 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
           <Stat label={t('t.ahead')} value={ticket.status === 'waiting' ? ahead : 0} tone="gold" />
           <Stat label={t('t.wait')} value={<span key={ahead} className="pop inline-block">{ticket.status === 'waiting' ? ahead * avg : 0}<span className="text-base text-muted"> {t('t.min')}</span></span>} />
         </div>
+      </Card>
+      <Card className="mt-6 !p-6">
+        <div className="font-medium">{GUIDE_T[li]}</div>
+        <ol className="mt-3 space-y-2 text-sm text-muted">{GUIDE.map((g, i) => <li key={i} className="flex gap-3"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-green-dark text-xs font-semibold text-white">{i + 1}</span>{g[li]}</li>)}</ol>
       </Card>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Btn variant="ghost" onClick={ics}>{t('t.cal')}</Btn>
