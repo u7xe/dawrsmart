@@ -78,15 +78,19 @@ function subscribe(l: () => void) {
 export const useStore = () => useSyncExternalStore(subscribe, snapshot)
 
 // Every change re-reads the latest state and retries if another device wrote first.
-async function mutate(fn: (s: State) => void) {
+// If saving really fails, it throws, so nobody is told "booked" when nothing was saved.
+export const FAIL: [string, string, string] = ['Could not save. Please try again.', 'Échec de l’enregistrement. Réessayez.', 'تعذّر الحفظ. حاول مرة أخرى.']
+async function mutate(fn: (s: State) => void): Promise<void> {
   if (!sb) { const s = clone(snapshot()); fn(s); save(s); return }
   for (let i = 0; i < 6; i++) {
-    const { data } = await sb.from('queue_state').select('data,version').eq('id', 'main').single()
-    if (!data) return
+    const { data, error } = await sb.from('queue_state').select('data,version').eq('id', 'main').single()
+    if (error || !data) throw new Error('read failed')
     const s = clone(data.data as State); fn(s)
-    const { data: ok } = await sb.from('queue_state').update({ data: s, version: data.version + 1 }).eq('id', 'main').eq('version', data.version).select('version')
+    const { data: ok, error: e2 } = await sb.from('queue_state').update({ data: s, version: data.version + 1 }).eq('id', 'main').eq('version', data.version).select('version')
+    if (e2) throw new Error('write failed')
     if (ok && ok.length) { cache = s; emit(); return }
   }
+  throw new Error('too many conflicts')
 }
 
 // One independent queue per office. Pass the office id to get that office's queue;

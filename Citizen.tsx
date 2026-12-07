@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { DEFAULT_OFFICE, MY_KEY, disp, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
+import { DEFAULT_OFFICE, FAIL, MY_KEY, disp, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
 import { AT, AT_MSG, CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
@@ -71,7 +71,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot')
     setErr(e)
-    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num))
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num)).catch(() => setErr({ submit: FAIL[li] }))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 
@@ -197,6 +197,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             </select>
             <span className="mt-1 block text-xs">{MORE.proof[li]}</span>
           </label>
+          {err.submit && <p className="text-sm text-red-300" role="alert">{err.submit}</p>}
           <div className="flex gap-3 pt-2"><Btn variant="ghost" onClick={() => setStep(2)}>{t('c.back')}</Btn><Btn onClick={submit}>{t('c.confirm')}</Btn></div>
         </div>
       )}

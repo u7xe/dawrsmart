@@ -2,13 +2,14 @@ import { useState } from 'react'
 import { useI18n } from './i18n'
 import { OFFICES } from './offices'
 import { CROWD, CROWD_STYLE, FILE, HEAD, PRIO } from './info'
-import { DEFAULT_OFFICE, disp, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
+import { DEFAULT_OFFICE, FAIL, disp, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
 
 export default function Clerk() {
   const { t, lang } = useI18n(); const s = useStore()
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
   const [office, setOffice] = useState(DEFAULT_OFFICE)
+  const run = (p: Promise<unknown>) => { p.catch(() => alert(FAIL[li])) }
   const level = s.crowd?.[office] ?? 'none'
   // Everything below belongs to the office chosen above: each office has its own queue.
   const cur = serving(s, office), wait = waiting(s, office), skp = skipped(s, office)
@@ -27,7 +28,7 @@ export default function Clerk() {
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span className="font-medium">{HEAD.crowd[li]}</span>
-          <div className="flex flex-wrap gap-2">{(['busy', 'medium', 'empty', 'none'] as const).map(c => <button key={c} type="button" aria-pressed={level === c} onClick={() => setCrowd(office, c === 'none' ? '' : c)} className={cx('h-10 rounded-full border px-4 text-sm', level === c ? CROWD_STYLE[c] : 'border-line text-muted hover:text-ink')}>{CROWD[c][li]}</button>)}</div>
+          <div className="flex flex-wrap gap-2">{(['busy', 'medium', 'empty', 'none'] as const).map(c => <button key={c} type="button" aria-pressed={level === c} onClick={() => run(setCrowd(office, c === 'none' ? '' : c))} className={cx('h-10 rounded-full border px-4 text-sm', level === c ? CROWD_STYLE[c] : 'border-line text-muted hover:text-ink')}>{CROWD[c][li]}</button>)}</div>
         </div>
       </Card>
       {wait.some(x => x.priority) && <div className="pop mb-6 rounded-2xl border border-gold bg-gold-tint p-4 text-gold" role="status">
@@ -41,9 +42,9 @@ export default function Clerk() {
             <div key={cur?.num} className="pop mt-2 text-8xl font-semibold tabular-nums">{cur ? `#${disp(cur)}` : '—'}</div>
             <div className="mt-3 min-h-[2.5rem] text-muted">{cur ? <>{cur.priority && <span className="me-2 text-gold">★ {cur.kind ? PRIO[cur.kind][li] : PRIO.col[li]}</span>}{cur.name}<br /><span className="text-sm">{t('s.' + cur.service)}</span></> : t('k.none')}</div>
           </Card>
-          <button onClick={() => nextCitizen(office)} disabled={noMore} className="h-24 w-full rounded-2xl bg-green-dark text-2xl font-semibold tracking-wide text-white shadow-lg shadow-green/10 transition hover:bg-green active:scale-[.99] disabled:opacity-40 disabled:pointer-events-none">{t('k.next')}</button>
-          <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={() => skipCurrent(office)} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={() => recall(office)} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
-          {skp.length > 0 && <Card className="!p-4"><div className="mb-2 px-2 text-sm text-muted">{t('k.skipped')}</div>{skp.map(x => <div key={x.num} className="flex items-center justify-between rounded-lg px-2 py-2"><span className="tabular-nums">#{disp(x)} · {x.name}</span><button onClick={() => requeue(x.num)} className="text-sm text-gold hover:underline">{t('k.requeue')}</button></div>)}</Card>}
+          <button onClick={() => run(nextCitizen(office))} disabled={noMore} className="h-24 w-full rounded-2xl bg-green-dark text-2xl font-semibold tracking-wide text-white shadow-lg shadow-green/10 transition hover:bg-green active:scale-[.99] disabled:opacity-40 disabled:pointer-events-none">{t('k.next')}</button>
+          <div className="grid grid-cols-2 gap-3"><Btn variant="ghost" onClick={() => run(skipCurrent(office))} disabled={!cur}>{t('k.skip')}</Btn><Btn variant="gold" onClick={() => run(recall(office))} disabled={!cur && !skp.length}>{t('k.recall')}</Btn></div>
+          {skp.length > 0 && <Card className="!p-4"><div className="mb-2 px-2 text-sm text-muted">{t('k.skipped')}</div>{skp.map(x => <div key={x.num} className="flex items-center justify-between rounded-lg px-2 py-2"><span className="tabular-nums">#{disp(x)} · {x.name}</span><button onClick={() => run(requeue(x.num))} className="text-sm text-gold hover:underline">{t('k.requeue')}</button></div>)}</Card>}
         </div>
         <Card className="overflow-hidden !p-0 lg:col-span-5">
           <div className="border-b border-line px-6 py-4 font-medium">{t('k.today')}</div>
@@ -58,7 +59,7 @@ export default function Clerk() {
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-muted"><span>{t('s.' + x.service)}</span><span className="tabular-nums" dir="ltr">{x.slot}</span><Badge s={x.status} /></div>
               </div>
               <label className="flex w-full flex-col gap-1 text-xs text-muted sm:w-60">{HEAD.file[li]}
-                <select value={x.file ?? ''} onChange={e => setFile(x.num, e.target.value as FileState | '')} className={cx('h-11 w-full rounded-xl border bg-raise px-3 text-sm', x.file === 'ready' ? 'border-green text-green' : x.file ? 'border-gold text-gold' : 'border-line text-ink')}><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select>
+                <select value={x.file ?? ''} onChange={e => run(setFile(x.num, e.target.value as FileState | ''))} className={cx('h-11 w-full rounded-xl border bg-raise px-3 text-sm', x.file === 'ready' ? 'border-green text-green' : x.file ? 'border-gold text-gold' : 'border-line text-ink')}><option value="">{FILE.none[li]}</option>{(['received', 'processing', 'ready'] as const).map(k => <option key={k} value={k}>{FILE[k][li]}</option>)}</select>
               </label>
             </li>))}
           </ul>
