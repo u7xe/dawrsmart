@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { DEFAULT_OFFICE, useStore } from './store'
+import { DEFAULT_OFFICE, dayOf, todayStr, useStore } from './store'
 import { HEAD, LABEL } from './info'
 import { Card, Stat } from './ui'
 
@@ -13,9 +13,8 @@ export default function Analytics() {
   const [office, setOffice] = useState('')
   const max = Math.max(...HOURS.map(h => h[1]))
   // Live counters: only today's tickets, for the chosen office (or all offices).
-  const d0 = new Date(); d0.setHours(0, 0, 0, 0)
   const used = [...new Set(s.tickets.map(x => x.office ?? DEFAULT_OFFICE))]
-  const today = s.tickets.filter(x => x.at >= d0.getTime() && (!office || (x.office ?? DEFAULT_OFFICE) === office))
+  const today = s.tickets.filter(x => dayOf(x) === todayStr() && (!office || (x.office ?? DEFAULT_OFFICE) === office))
   return (
     <div className="mx-auto max-w-6xl px-5 py-12">
       <div className="mb-8 flex flex-wrap items-center justify-between gap-3"><h1 className="text-2xl font-semibold">{t('a.title')}</h1><span className="rounded-full border border-gold/30 bg-gold-tint px-3 py-1 text-xs text-gold">{t('a.demo')}</span></div>

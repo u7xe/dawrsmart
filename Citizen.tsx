@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { CAP, DEFAULT_OFFICE, FAIL, MY_KEY, SLOT_ERR, disp, isPast, slotCount, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
+import { CAP, DEFAULT_OFFICE, FAIL, MY_KEY, SLOT_ERR, disp, isPast, slotCount, todayStr, tomorrowStr, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
 import { AT, AT_MSG, CATS, KW } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
@@ -16,6 +16,11 @@ const GUIDE: [string, string, string][] = [
   ['Arrive a few minutes before your time', 'Arrivez quelques minutes avant votre horaire', 'احضر قبل موعدك بدقائق'],
   ['Watch this page: it updates live, and you get an alert when your turn is close', 'Suivez cette page : elle se met à jour en direct et vous êtes alerté quand votre tour approche', 'تابع هذه الصفحة، فهي تتحدث مباشرة، وسيصلك تنبيه عند اقتراب دورك']
 ]
+
+const DAY_T: [string, string, string] = ['Choose a day and a time', 'Choisissez le jour et l’horaire', 'اختر اليوم والموعد']
+const DAY_L: Record<'today' | 'tomorrow', [string, string, string]> = { today: ['Today', 'Aujourd’hui', 'اليوم'], tomorrow: ['Tomorrow', 'Demain', 'غداً'] }
+const DAY_OVER: [string, string, string] = ['Today’s slots are over, so you are booking for tomorrow.', 'Les créneaux d’aujourd’hui sont terminés : vous réservez pour demain.', 'انتهت مواعيد اليوم، لذلك ستحجز ليوم غد.']
+const FUT: [string, string, string] = ['Your appointment is tomorrow. The queue opens that day.', 'Votre rendez-vous est demain. La file ouvre ce jour-là.', 'موعدك غداً. يفتح الطابور في ذلك اليوم.']
 
 export default function Citizen({ id }: { id?: string }) {
   const s = useStore()
@@ -60,8 +65,12 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     }, () => setLoc('denied'), { timeout: 10000, maximumAge: 300000 })
   }
   const st = useStore()
-  const loads = slots().map(sl => [sl, slotLoad(st, sl, office)] as [string, number])
-  const open = (sl: string) => !isPast(sl) && slotCount(st, sl, office) < CAP
+  const [dayPick, setDayPick] = useState<'today' | 'tomorrow' | ''>('')
+  const todayOpen = slots().some(sl => !isPast(sl) && slotCount(st, sl, office, todayStr()) < CAP)
+  const day = dayPick || (todayOpen ? 'today' : 'tomorrow')
+  const dayStr = day === 'today' ? todayStr() : tomorrowStr()
+  const loads = slots().map(sl => [sl, slotLoad(st, sl, office, dayStr)] as [string, number])
+  const open = (sl: string) => !isPast(sl, dayStr) && slotCount(st, sl, office, dayStr) < CAP
   const free = loads.filter(l => open(l[0]))
   const best = free.length ? free.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ''
   const dot = (n: number) => (n < 3 ? 'bg-green' : n < 5 ? 'bg-gold' : 'bg-red-400')
@@ -83,7 +92,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot'); else if (!open(f.slot)) e.slot = SLOT_ERR.full[li]
     setErr(e)
-    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined).then(tk => onDone(tk.num)).catch((e: Error) => setErr(['full', 'past', 'limit'].includes(e.message) ? { slot: SLOT_ERR[e.message as 'full' | 'past' | 'limit'][li] } : { submit: FAIL[li] }))
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined, dayStr).then(tk => onDone(tk.num)).catch((e: Error) => setErr(['full', 'past', 'limit'].includes(e.message) ? { slot: SLOT_ERR[e.message as 'full' | 'past' | 'limit'][li] } : { submit: FAIL[li] }))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 
@@ -197,7 +206,9 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
           {missing.length > 0 && <p className="rounded-xl border border-gold/30 bg-gold-tint p-3 text-sm text-gold" role="status">{WARN_DOCS[li].replace('{n}', String(missing.length))}</p>}
           <label className="block text-sm text-muted">{t('c.name')}<input className={field} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} autoComplete="name" /><em className="mt-1 block text-xs not-italic text-red-300">{err.name}</em></label>
           <label className="block text-sm text-muted">{t('c.phone')}<input className={field} dir="ltr" inputMode="tel" placeholder="06 12 34 56 78" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} autoComplete="tel" /><em className="mt-1 block text-xs not-italic text-red-300">{err.phone}</em></label>
-          <div className="text-sm text-muted">{t('c.slot')}
+          <div className="text-sm text-muted">{DAY_T[li]}
+            <div className="mt-2 flex gap-2">{(['today', 'tomorrow'] as const).map(k => <button key={k} type="button" disabled={k === 'today' && !todayOpen} aria-pressed={day === k} onClick={() => { setDayPick(k); setF({ ...f, slot: '' }) }} className={cx('h-9 rounded-full border px-4 text-sm', day === k ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink', k === 'today' && !todayOpen && 'pointer-events-none line-through opacity-40')}>{DAY_L[k][li]}</button>)}</div>
+            {!todayOpen && <p className="mt-2 text-xs text-gold">{DAY_OVER[li]}</p>}
             <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-7" dir="ltr">{loads.map(([sl, n]) => <button key={sl} type="button" aria-pressed={f.slot === sl} disabled={!open(sl)} onClick={() => setF({ ...f, slot: sl })} className={cx('relative h-10 rounded-lg border text-sm tabular-nums transition-colors', !open(sl) && 'pointer-events-none line-through opacity-40', f.slot === sl ? 'border-gold bg-gold-tint text-gold' : 'border-line text-ink hover:bg-raise', sl === best && f.slot !== sl && 'border-green-dark')}>{sl}<span className={cx('absolute end-1.5 top-1.5 h-1.5 w-1.5 rounded-full', dot(n))} /></button>)}</div>
             {best ? <button type="button" onClick={() => setF({ ...f, slot: best })} className="mt-3 text-sm text-green hover:underline">{t('c.best', { n: best })}</button> : <p className="mt-3 text-sm text-gold">{SLOT_ERR.none[li]}</p>}
             <p className="mt-1 text-xs text-muted/80">{t('c.legend')}</p>
@@ -224,7 +235,8 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
   const cur = serving(s, ticket.office ?? DEFAULT_OFFICE)
   const ahead = Math.max(0, waiting(s, ticket.office ?? DEFAULT_OFFICE).findIndex(x => x.num === ticket.num))
   const avg = SERVICES.find(x => x.id === ticket.service)?.avg ?? 5
-  const msg = ticket.status === 'skipped' ? LATE[li] : ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
+  const future = !!ticket.day && ticket.day > todayStr()
+  const msg = future ? FUT[li] : ticket.status === 'skipped' ? LATE[li] : ticket.status === 'serving' && ticket.recalls > 0 ? t('t.recalled') : t('t.' + ticket.status)
   const [notif, setNotif] = useState<string>(typeof Notification !== 'undefined' ? Notification.permission : 'denied')
   useEffect(() => {
     document.title = ticket.status === 'serving' ? `#${disp(ticket)} ${t('t.serving')}` : `#${disp(ticket)} - ${ahead} ${t('t.ahead')}`
@@ -234,10 +246,10 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
     if (notif !== 'granted') return
     if (ticket.status === 'skipped') new Notification(`#${disp(ticket)}`, { body: LATE[li] })
     else if (ticket.status === 'serving') new Notification(`#${disp(ticket)}`, { body: t('t.serving') })
-    else if (ticket.status === 'waiting' && ahead <= 2) new Notification(`#${disp(ticket)}`, { body: `${ahead} ${t('t.ahead')}` })
+    else if (ticket.status === 'waiting' && !future && ahead <= 2) new Notification(`#${disp(ticket)}`, { body: `${ahead} ${t('t.ahead')}` })
   }, [ticket.status, ahead, ticket.recalls, notif])
   const ics = () => {
-    const [h, m] = ticket.slot.split(':').map(Number), d = new Date()
+    const [h, m] = ticket.slot.split(':').map(Number), d = ticket.day ? new Date(ticket.day + 'T12:00:00') : new Date()
     const st = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m)
     const f = (x: Date) => x.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z'
     const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//DawrSmart//EN', 'BEGIN:VEVENT', `UID:${ticket.num}-${st.getTime()}@dawrsmart`, `DTSTAMP:${f(new Date())}`, `DTSTART:${f(st)}`, `DTEND:${f(new Date(st.getTime() + 1800000))}`, `SUMMARY:${t('s.' + ticket.service)} #${disp(ticket)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
@@ -252,7 +264,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
           <div>
             <div className="text-sm text-muted">{t('t.yours')} · {t('s.' + ticket.service)}</div>
             <div key={ticket.num} className="mt-2 text-7xl font-semibold tabular-nums text-gold">#{disp(ticket)}</div>
-            <div className="mt-3 text-sm text-muted">{ticket.name} · <span dir="ltr">{ticket.slot}</span></div>
+            <div className="mt-3 text-sm text-muted">{ticket.name} · {future && <>{DAY_L.tomorrow[li]} · </>}<span dir="ltr">{ticket.slot}</span></div>
             {office && <div className="mt-4"><div className="text-lg font-medium">{t('o.' + office.id)}</div><a href={mapsUrl(office)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-sm text-green hover:underline">{t('c.directions')}</a></div>}
           </div>
           <div className="hidden text-center sm:block"><QR value={url} size={132} /><div className="mt-2 max-w-[132px] text-xs text-muted">{t('t.scan')}</div></div>
@@ -264,7 +276,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
           <div className={cx('flex justify-between gap-3 rounded-xl border p-4', ticket.file ? 'border-gold bg-gold-tint' : 'border-line')} role="status"><span className="text-muted">{HEAD.file[li]}</span><span key={ticket.file} className={cx('pop font-semibold', ticket.file && 'text-gold')}>{FILE[ticket.file ?? 'none'][li]}</span></div>
           {office && <div className="flex justify-between gap-3"><span className="text-muted">{HEAD.crowd[li]}</span><span className={cx('rounded-full border px-2.5 py-0.5 text-xs', CROWD_STYLE[s.crowd?.[office.id] ?? 'none'])}>{CROWD[s.crowd?.[office.id] ?? 'none'][li]}</span></div>}
         </div>
-        <div className="mt-8 grid grid-cols-3 gap-4 border-t border-line pt-6">
+        <div className={cx('mt-8 grid grid-cols-3 gap-4 border-t border-line pt-6', future && 'hidden')}>
           <Stat label={t('t.now')} value={cur ? `#${disp(cur)}` : '—'} />
           <Stat label={t('t.ahead')} value={ticket.status === 'waiting' ? ahead : 0} tone="gold" />
           <Stat label={t('t.wait')} value={<span key={ahead} className="pop inline-block">{ticket.status === 'waiting' ? ahead * avg : 0}<span className="text-base text-muted"> {t('t.min')}</span></span>} />

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useI18n } from './i18n'
 import { OFFICES } from './offices'
 import { CROWD, CROWD_STYLE, FILE, HEAD, PRIO } from './info'
-import { DEFAULT_OFFICE, FAIL, disp, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
+import { DEFAULT_OFFICE, FAIL, dayOf, disp, todayStr, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
 
 export default function Clerk() {
@@ -13,7 +13,8 @@ export default function Clerk() {
   const level = s.crowd?.[office] ?? 'none'
   // Everything below belongs to the office chosen above: each office has its own queue.
   const cur = serving(s, office), wait = waiting(s, office), skp = skipped(s, office)
-  const served = s.tickets.filter(x => x.status === 'done' && (x.office ?? DEFAULT_OFFICE) === office).length
+  const served = s.tickets.filter(x => x.status === 'done' && dayOf(x) === todayStr() && (x.office ?? DEFAULT_OFFICE) === office).length
+  const tomorrowN = s.tickets.filter(x => dayOf(x) > todayStr() && x.status === 'waiting' && (x.office ?? DEFAULT_OFFICE) === office).length
   const noMore = !cur && !wait.length
   return (
     <div className="mx-auto max-w-7xl px-4 py-12">
@@ -25,6 +26,7 @@ export default function Clerk() {
         <div className="flex flex-wrap items-center gap-3">
           <span className="font-medium">{HEAD.office[li]}</span>
           <select aria-label={HEAD.office[li]} value={office} onChange={e => setOffice(e.target.value)} className="h-10 rounded-xl border border-line bg-raise px-3 text-sm text-ink">{OFFICES.map(o => <option key={o.id} value={o.id}>{t('o.' + o.id)}</option>)}</select>
+          {tomorrowN > 0 && <span className="text-sm text-gold">{['Booked for tomorrow', 'Réservés pour demain', 'محجوز لغد'][li]}: {tomorrowN}</span>}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span className="font-medium">{HEAD.crowd[li]}</span>

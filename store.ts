@@ -5,7 +5,7 @@ export type Status = 'waiting' | 'serving' | 'done' | 'skipped'
 export type Crowd = 'busy' | 'medium' | 'empty'
 export type FileState = 'received' | 'processing' | 'ready'
 export type Prio = 'elderly' | 'pregnant' | 'disabled'
-export interface Ticket { no?: number; file?: FileState; kind?: Prio; num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
+export interface Ticket { day?: string; no?: number; file?: FileState; kind?: Prio; num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
 export interface State { tickets: Ticket[]; nextNum: number; crowd?: Record<string, Crowd> }
 
 const KEY = 'dawrsmart:v1'
@@ -22,6 +22,11 @@ export const DEFAULT_OFFICE = 'mediouna-commune'
 const where = (t: Ticket) => t.office ?? DEFAULT_OFFICE
 // Number shown to people: each office counts from 1. `num` stays the unique internal id (links, QR codes).
 export const disp = (t: Ticket) => t.no ?? t.num
+// Days are local dates (YYYY-MM-DD). When today's slots are over, citizens can book tomorrow.
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+export const todayStr = () => ymd(new Date())
+export const tomorrowStr = () => { const d = new Date(); d.setDate(d.getDate() + 1); return ymd(d) }
+export const dayOf = (t: Ticket) => t.day ?? ymd(new Date(t.at))
 
 const NAMES = ['Fatima Zahra El Idrissi', 'Youssef Benani', 'Khadija Alaoui', 'Omar Tazi', 'Salma Berrada', 'Hamza Chraibi', 'Imane Lahlou', 'Mehdi Fassi']
 const SVC = ['residence', 'cnie', 'birth', 'legal']
@@ -104,16 +109,16 @@ async function mutate(fn: (s: State) => void): Promise<void> {
 }
 
 // One independent queue per office. Pass the office id to get that office's queue;
-// without it you get every ticket (used by the statistics page).
-const inOffice = (s: State, office?: string) => (office ? s.tickets.filter(t => where(t) === office) : s.tickets)
+// without it you get every office. Only TODAY's tickets are in the live queue.
+const inOffice = (s: State, office?: string) => s.tickets.filter(t => dayOf(t) === todayStr() && (!office || where(t) === office))
 export const serving = (s: State, office?: string) => inOffice(s, office).find(t => t.status === 'serving')
 export const waiting = (s: State, office?: string) => inOffice(s, office).filter(t => t.status === 'waiting').sort((a, b) => Number(!!b.priority) - Number(!!a.priority) || a.num - b.num)
 export const skipped = (s: State, office?: string) => inOffice(s, office).filter(t => t.status === 'skipped').sort((a, b) => a.num - b.num)
 
-export async function book(service: string, name: string, phone: string, slot: string, office?: string, kind?: Prio): Promise<Ticket> {
+export async function book(service: string, name: string, phone: string, slot: string, office?: string, kind?: Prio, day?: string): Promise<Ticket> {
   if (sb) {
     // Booking runs on the server: it checks the slot, the capacity and the limit per account.
-    const { data, error } = await sb.rpc('dawr_book', { p_service: service, p_name: name, p_phone: phone, p_slot: slot, p_office: office ?? DEFAULT_OFFICE, p_kind: kind ?? null })
+    const { data, error } = await sb.rpc('dawr_book', { p_service: service, p_name: name, p_phone: phone, p_slot: slot, p_office: office ?? DEFAULT_OFFICE, p_kind: kind ?? null, p_day: day ?? todayStr() })
     if (error) throw new Error(/full|past|limit/.exec(error.message)?.[0] ?? 'failed')
     const tk = { ...(data as Ticket), name, phone }
     localStorage.setItem(MY_KEY, String(tk.num))
@@ -121,7 +126,7 @@ export async function book(service: string, name: string, phone: string, slot: s
     return tk
   }
   let t!: Ticket
-  await mutate(s => { const o = office ?? DEFAULT_OFFICE; if (isPast(slot)) throw new Error('past'); if (slotCount(s, slot, o) >= CAP) throw new Error('full'); const no = Math.max(0, ...s.tickets.filter(x => where(x) === o).map(disp)) + 1; t = { num: s.nextNum++, no, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
+  await mutate(s => { const o = office ?? DEFAULT_OFFICE; const d = day ?? todayStr(); if (isPast(slot, d)) throw new Error('past'); if (slotCount(s, slot, o, d) >= CAP) throw new Error('full'); const no = Math.max(0, ...s.tickets.filter(x => where(x) === o && dayOf(x) === d).map(disp)) + 1; t = { num: s.nextNum++, no, day: d, service, name, phone, slot, status: 'waiting', recalls: 0, office, priority: !!kind, kind, at: Date.now() }; s.tickets.push(t) })
   localStorage.setItem(MY_KEY, String(t.num))
   return t
 }
@@ -147,14 +152,14 @@ export const resetDemo = () => { localStorage.removeItem(MY_KEY); if (!sb) save(
 
 // Smart slots: typical hourly demand (9h..15h) + live bookings on the slot
 const BASE = [2, 3, 3, 1, 0, 1, 1]
-export const slotLoad = (s: State, slot: string, office?: string) =>
-  (BASE[Number(slot.slice(0, 2)) - 9] ?? 1) + slotCount(s, slot, office)
+export const slotLoad = (s: State, slot: string, office?: string, day?: string) =>
+  (BASE[Number(slot.slice(0, 2)) - 9] ?? 1) + slotCount(s, slot, office, day)
 
 // Real capacity: at most CAP people per time slot, per office. Past slots are closed.
 export const CAP = 4
-export const isPast = (slot: string) => { const [h, m] = slot.split(':').map(Number); const d = new Date(); return h * 60 + m <= d.getHours() * 60 + d.getMinutes() }
-export const slotCount = (s: State, slot: string, office?: string) =>
-  s.tickets.filter(t => t.slot === slot && (t.status === 'waiting' || t.status === 'serving') && (!office || where(t) === office)).length
+export const isPast = (slot: string, day?: string) => { if (day && day > todayStr()) return false; const [h, m] = slot.split(':').map(Number); const d = new Date(); return h * 60 + m <= d.getHours() * 60 + d.getMinutes() }
+export const slotCount = (s: State, slot: string, office?: string, day?: string) =>
+  s.tickets.filter(t => t.slot === slot && dayOf(t) === (day ?? todayStr()) && (t.status === 'waiting' || t.status === 'serving') && (!office || where(t) === office)).length
 export const SLOT_ERR: Record<'full' | 'past' | 'limit' | 'none', [string, string, string]> = {
   full: ['This time slot is full. Choose another.', 'Ce créneau est complet. Choisissez-en un autre.', 'هذا الموعد ممتلئ. اختر موعداً آخر.'],
   past: ['This time has passed. Choose another.', 'Cet horaire est passé. Choisissez-en un autre.', 'فات هذا الوقت. اختر موعداً آخر.'],
