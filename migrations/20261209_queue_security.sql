@@ -191,10 +191,24 @@ begin
   return true;
 end $$;
 
--- ===== Remove legacy personal fields from the public queue =====
--- Older versions stored names/phones inside queue_state.data.tickets. Strip those
--- fields so the public queue cannot expose them. Legacy tickets cannot be linked
--- safely to an Auth user here; do not guess ownership or copy them into ticket_private.
+-- ===== Preserve legacy personal fields privately before removing them from the public queue =====
+-- Old tickets have no reliable Auth owner. Preserve their contact data for assigned clerks
+-- instead of guessing an owner or discarding it.
+alter table public.ticket_private alter column user_id drop not null;
+
+insert into public.ticket_private(num, user_id, name, phone)
+select (e->>'num')::int, null,
+       coalesce(e->>'name',''), coalesce(e->>'phone','')
+from public.queue_state q
+cross join lateral jsonb_array_elements(coalesce(q.data->'tickets','[]'::jsonb)) e
+where q.id = 'main'
+  and (e ? 'name' or e ? 'phone')
+  and not exists (
+    select 1 from public.ticket_private tp where tp.num = (e->>'num')::int
+  )
+on conflict (num) do nothing;
+
+-- Public queue remains readable, but must not contain personal contact fields.
 update public.queue_state q
 set data = jsonb_set(
   q.data,
