@@ -191,6 +191,26 @@ begin
   return true;
 end $$;
 
+-- ===== Remove legacy personal fields from the public queue =====
+-- Older versions stored names/phones inside queue_state.data.tickets. Strip those
+-- fields so the public queue cannot expose them. Legacy tickets cannot be linked
+-- safely to an Auth user here; do not guess ownership or copy them into ticket_private.
+update public.queue_state q
+set data = jsonb_set(
+  q.data,
+  '{tickets}',
+  coalesce((
+    select jsonb_agg(e - 'name' - 'phone' order by ord)
+    from jsonb_array_elements(coalesce(q.data->'tickets','[]'::jsonb))
+         with ordinality as t(e, ord)
+  ), '[]'::jsonb)
+)
+where q.id = 'main'
+  and exists (
+    select 1 from jsonb_array_elements(coalesce(q.data->'tickets','[]'::jsonb)) e
+    where e ? 'name' or e ? 'phone'
+  );
+
 -- ===== Policies: the queue is publicly readable (no personal data in it); private data is owner + assigned clerks =====
 drop policy if exists "anyone can update the queue" on public.queue_state;
 drop policy if exists tp_read on public.ticket_private;
