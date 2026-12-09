@@ -7,11 +7,18 @@ export const CATS = [
   { id: 'social', n: ['Social support', 'Aide sociale', 'الدعم الاجتماعي'] as L3 },
   { id: 'edu', n: ['Education', 'Éducation', 'التعليم'] as L3 },
   { id: 'vehicle', n: ['Vehicles & driving', 'Véhicules et permis', 'المركبات والسياقة'] as L3 },
-  { id: 'biz', n: ['Business & tax', 'Activité et impôts', 'النشاط والضرائب'] as L3 }
+  { id: 'biz', n: ['Business & tax', 'Activité et impôts', 'النشاط والضرائب'] as L3 },
+  { id: 'health', n: ['Health & social protection', 'Santé et protection sociale', 'الصحة والحماية الاجتماعية'] as L3 },
+  { id: 'work', n: ['Work & employment', 'Travail et emploi', 'الشغل والتشغيل'] as L3 },
+  { id: 'justice', n: ['Justice & legal services', 'Justice et services juridiques', 'العدل والخدمات القضائية'] as L3 },
+  { id: 'land', n: ['Land & property', 'Foncier et propriété', 'العقار والأرض'] as L3 },
+  { id: 'urban', n: ['Urban planning & permits', 'Urbanisme et autorisations', 'التعمير والرخص'] as L3 },
+  { id: 'public', n: ['Citizen services', 'Services aux citoyens', 'خدمات المواطنين'] as L3 },
+  { id: 'mobility', n: ['Transport & mobility', 'Transport et mobilité', 'النقل والتنقل'] as L3 }
 ]
 
 // Where a service is issued. 'online' and 'consulate' have no office in the app.
-export type At = 'commune' | 'caidat' | 'police' | 'court' | 'narsa' | 'tax' | 'online' | 'consulate'
+export type At = 'commune' | 'caidat' | 'police' | 'court' | 'narsa' | 'tax' | 'online' | 'consulate' | 'health' | 'social' | 'education' | 'employment' | 'land' | 'urban' | 'business' | 'transport' | 'justice' | 'customs' | 'public'
 
 export const AT: Record<At, L3> = {
   commune: ['Commune or district hall', 'Commune ou arrondissement', 'الجماعة أو المقاطعة'],
@@ -36,7 +43,11 @@ export const AT_MSG = {
 
 // Google Maps search text for places without a queue in the app (Maps uses the visitor's position).
 export const AT_MAP: Record<At, string> = {
-  commune: '', online: '', consulate: '',
+  commune: 'Commune or arrondissement administrative desk', online: '', consulate: 'Consulate',
+  health: 'Centre de santé public', social: 'CNSS agency / social protection office', education: 'Public school or education academy',
+  employment: 'ANAPEC agency / labour inspectorate', land: 'Conservation foncière / ANCFCC', urban: 'Agence urbaine / service urbanisme',
+  business: 'CRI / OMPIC business creation office', transport: 'NARSA agency / transport office', justice: 'Court / tribunal',
+  customs: 'Customs office ADII', public: 'Public administration office',
   caidat: 'Annexe administrative',
   police: 'Centre d’enregistrement des données identitaires',
   court: 'Tribunal de première instance',
@@ -107,7 +118,34 @@ export const SERVICES: Service[] = [
   { id: 'license', avg: 10, cat: 'vehicle', at: 'narsa', docs: ['cnie', 'medCert', 'photos', 'driving'], n: ['Driving licence', 'Permis de conduire', 'رخصة السياقة'] },
   { id: 'carGrise', avg: 9, cat: 'vehicle', at: 'narsa', docs: ['cnie', 'carGrise', 'sale', 'carIns'], n: ['Vehicle registration transfer', 'Changement de carte grise', 'تحويل البطاقة الرمادية'] },
   { id: 'autoent', avg: 8, cat: 'biz', at: 'online', link: 'https://www.ae.gov.ma', docs: ['cnie', 'bill', 'photos'], n: ['Auto-entrepreneur card', 'Carte d’auto-entrepreneur', 'بطاقة المقاول الذاتي'] },
-  { id: 'tax', avg: 6, cat: 'biz', at: 'tax', docs: ['taxId', 'request'], n: ['Tax certificate', 'Attestation fiscale', 'الشهادة الجبائية'] }
+  { id: 'tax', avg: 6, cat: 'biz', at: 'tax', docs: ['taxId', 'request'], n: ['Tax certificate', 'Attestation fiscale', 'الشهادة الجبائية'] },
+  { id: 'family-record', avg: 8, cat: 'civil', at: 'commune', docs: ['cnie', 'family'], n: ['Family record book / family status documents', 'Livret de famille / documents familiaux', 'دفتر الحالة المدنية والوثائق العائلية'], link: 'https://www.watiqa.ma' },
+  { id: 'life-certificate', avg: 5, cat: 'civil', at: 'caidat', docs: ['cnie', 'family'], n: ['Certificate of life', 'Certificat de vie', 'شهادة الحياة'], link: 'https://www.idarati.ma' },
+  { id: 'nationality', avg: 8, cat: 'justice', at: 'justice', docs: ['cnie', 'birthExt'], n: ['Certificate of Moroccan nationality', 'Certificat de nationalité marocaine', 'شهادة الجنسية المغربية'], link: 'https://www.mahakim.ma' },
+  { id: 'court-case', avg: 5, cat: 'justice', at: 'justice', docs: ['caseNumber', 'cnie'], n: ['Court case tracking', 'Suivi des dossiers judiciaires', 'تتبع الملفات القضائية'], link: 'https://www.mahakim.ma' },
+  { id: 'commercial-record', avg: 8, cat: 'justice', at: 'justice', docs: ['companyRef', 'taxId'], n: ['Commercial register services', 'Services du registre de commerce', 'خدمات السجل التجاري'], link: 'https://www.mahakim.ma' },
+  { id: 'land-title', avg: 8, cat: 'land', at: 'land', docs: ['cnie', 'landRef'], n: ['Land title certificate / property information', 'Certificat de propriété / renseignements fonciers', 'شهادة الملكية والمعلومات العقارية'], link: 'https://www.ancfcc.gov.ma' },
+  { id: 'cadastral-plan', avg: 8, cat: 'land', at: 'land', docs: ['cnie', 'landRef'], n: ['Cadastral plan and land survey services', 'Plan cadastral et services du cadastre', 'التصميم العقاري وخدمات المسح العقاري'], link: 'https://www.ancfcc.gov.ma' },
+  { id: 'building-permit', avg: 12, cat: 'urban', at: 'urban', docs: ['cnie', 'landRef', 'request'], n: ['Building permit', 'Permis de construire', 'رخصة البناء'], link: 'https://www.rokhas.ma' },
+  { id: 'occupancy-permit', avg: 10, cat: 'urban', at: 'urban', docs: ['cnie', 'landRef'], n: ['Building occupancy / conformity permit', 'Permis d’habiter / conformité', 'رخصة السكن أو المطابقة'], link: 'https://www.rokhas.ma' },
+  { id: 'business-permit', avg: 10, cat: 'urban', at: 'urban', docs: ['cnie', 'companyRef'], n: ['Business premises and activity permits', 'Autorisations de locaux et d’activité', 'رخص المحلات والأنشطة التجارية'], link: 'https://www.rokhas.ma' },
+  { id: 'company-creation', avg: 15, cat: 'biz', at: 'business', docs: ['cnie', 'taxId', 'request'], n: ['Company creation and registration', 'Création et immatriculation d’entreprise', 'إنشاء وتسجيل المقاولة'], link: 'https://www.ompic.ma' },
+  { id: 'negative-certificate', avg: 7, cat: 'biz', at: 'business', docs: ['cnie', 'request'], n: ['Company name negative certificate', 'Certificat négatif de dénomination', 'الشهادة السلبية للاسم التجاري'], link: 'https://www.ompic.ma' },
+  { id: 'tax-registration', avg: 10, cat: 'biz', at: 'tax', docs: ['cnie', 'companyRef'], n: ['Tax registration and identifiers', 'Immatriculation et identifiants fiscaux', 'التسجيل والتعريفات الجبائية'], link: 'https://www.tax.gov.ma' },
+  { id: 'cnss-registration', avg: 10, cat: 'health', at: 'social', docs: ['cnie', 'companyRef'], n: ['CNSS registration and affiliation', 'Immatriculation et affiliation CNSS', 'التسجيل والانخراط في CNSS'], link: 'https://www.cnss.ma' },
+  { id: 'family-allowance', avg: 10, cat: 'social', at: 'social', docs: ['cnie', 'family', 'schoolProof'], n: ['Family allowance and social benefits', 'Allocations familiales et prestations sociales', 'التعويضات العائلية والاجتماعية'], link: 'https://www.cnss.ma' },
+  { id: 'jobseeker', avg: 8, cat: 'work', at: 'employment', docs: ['cnie', 'bac'], n: ['Jobseeker registration and support', 'Inscription et accompagnement des chercheurs d’emploi', 'التسجيل ومواكبة الباحثين عن عمل'], link: 'https://www.anapec.org' },
+  { id: 'vocational-training', avg: 10, cat: 'work', at: 'education', docs: ['cnie', 'bac'], n: ['Vocational training registration', 'Inscription à la formation professionnelle', 'التسجيل في التكوين المهني'], link: 'https://www.ofppt.ma' },
+  { id: 'school-certificate', avg: 5, cat: 'edu', at: 'education', docs: ['cnie', 'schoolProof'], n: ['School attendance and enrollment certificates', 'Certificats de scolarité et d’inscription', 'شهادات التمدرس والتسجيل'], link: 'https://www.men.gov.ma' },
+  { id: 'degree-equivalence', avg: 12, cat: 'edu', at: 'education', docs: ['cnie', 'bac', 'schoolProof'], n: ['Diploma recognition / equivalence', 'Reconnaissance / équivalence de diplôme', 'معادلة الشهادات'], link: 'https://www.enssup.gov.ma' },
+  { id: 'health-coverage', avg: 8, cat: 'health', at: 'health', docs: ['cnie', 'family'], n: ['Health coverage and AMO information', 'Couverture médicale et informations AMO', 'التغطية الصحية ومعلومات AMO'], link: 'https://www.cnss.ma' },
+  { id: 'vehicle-fines', avg: 5, cat: 'mobility', at: 'transport', docs: ['cnie', 'carGrise'], n: ['Traffic fines and payment information', 'Infractions routières et informations de paiement', 'مخالفات السير ومعلومات الأداء'], link: 'https://www.narsa.ma' },
+  { id: 'vehicle-inspection', avg: 7, cat: 'mobility', at: 'transport', docs: ['carGrise', 'carIns'], n: ['Vehicle technical inspection', 'Visite technique du véhicule', 'الفحص التقني للمركبات'], link: 'https://www.narsa.ma' },
+  { id: 'customs-clearance', avg: 12, cat: 'public', at: 'customs', docs: ['cnie', 'companyRef'], n: ['Customs procedures and clearance', 'Formalités et dédouanement', 'إجراءات الجمارك والتخليص'], link: 'https://www.douane.gov.ma' },
+  { id: 'complaint', avg: 6, cat: 'public', at: 'online', docs: ['cnie', 'request'], n: ['Public administration complaint / suggestion', 'Réclamation ou suggestion à l’administration', 'شكاية أو اقتراح للإدارة'], link: 'https://www.chikaya.ma' },
+  { id: 'local-authorizations', avg: 10, cat: 'urban', at: 'urban', docs: ['cnie', 'request'], n: ['Local administrative authorizations', 'Autorisations administratives locales', 'الرخص الإدارية المحلية'], link: 'https://www.rokhas.ma' },
+  { id: 'public-procurement', avg: 10, cat: 'public', at: 'online', docs: ['companyRef', 'taxId'], n: ['Public procurement and tender services', 'Marchés publics et appels d’offres', 'الصفقات العمومية وطلبات العروض'], link: 'https://www.marchespublics.gov.ma' },
+  { id: 'social-registry-update', avg: 8, cat: 'social', at: 'online', docs: ['cnie', 'phone', 'members'], n: ['Update household information in the RSU', 'Mise à jour des informations du ménage au RSU', 'تحيين معلومات الأسرة في السجل الاجتماعي الموحد'], link: 'https://www.rsu.ma' }
 ]
 
 // Search aliases (Darija / Arabic / French) so people find services in their own words
