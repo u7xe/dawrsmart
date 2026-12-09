@@ -19,5 +19,11 @@ jobs:
           cache: npm
       - name: Install (exact versions from package-lock.json)
         run: npm ci
-      - name: Typecheck and production build
+      - name: Install the test runner (not saved in package.json)
+        run: npm install --no-save vitest@2.1.9
+      - name: Tests
+        run: npx vitest run tests
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Production build
         run: npm run build
