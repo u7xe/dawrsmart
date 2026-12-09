@@ -62,16 +62,26 @@ function save(s: State) { raw = JSON.stringify(s); localStorage.setItem(KEY, raw
 
 // Names and phones are not in the public queue: they live in ticket_private, which the server
 // only returns to the ticket's owner and to clerks. They are merged in here, on the device.
-let priv: Record<number, { name: string; phone: string }> = {}
+let priv: Record<number, { name: string; phone: string; hidden?: boolean }> = {}
 const withPriv = (s: State): State => ({ ...s, tickets: s.tickets.map(t => ({ ...t, name: priv[t.num]?.name ?? t.name ?? '', phone: priv[t.num]?.phone ?? t.phone ?? '' })) })
+
+// A ticket still counts (slot taken, limit of 4) while it is waiting or being served, today or later.
+export const isActive = (t: Ticket) => (t.status === 'waiting' || t.status === 'serving') && dayOf(t) >= todayStr()
+
+// All of the citizen's own tickets, kept until they remove them (the server only returns the ones they own).
+// Active ones first, then the history, newest first.
+export const myTickets = (s: State): Ticket[] =>
+  s.tickets
+    .filter(t => (sb ? !!priv[t.num] && !priv[t.num].hidden : String(t.num) === localStorage.getItem(MY_KEY)))
+    .sort((a, b) => Number(isActive(b)) - Number(isActive(a)) || (isActive(a) ? dayOf(a).localeCompare(dayOf(b)) || a.slot.localeCompare(b.slot) : b.at - a.at))
 
 async function pull() {
   if (!sb) return
   const [q, p] = await Promise.all([
     sb.from('queue_state').select('data').eq('id', 'main').maybeSingle(),
-    sb.from('ticket_private').select('num,name,phone')
+    sb.from('ticket_private').select('num,name,phone,hidden')
   ])
-  if (p.data) priv = Object.fromEntries(p.data.map(r => [r.num, { name: r.name, phone: r.phone }]))
+  if (p.data) priv = Object.fromEntries(p.data.map(r => [r.num, { name: r.name, phone: r.phone, hidden: !!r.hidden }]))
   if (q.data) { cache = withPriv(q.data.data as State); emit() }
 }
 let started = false
@@ -119,7 +129,7 @@ export async function book(service: string, name: string, phone: string, slot: s
   if (sb) {
     // Booking runs on the server: it checks the slot, the capacity and the limit per account.
     const { data, error } = await sb.rpc('dawr_book', { p_service: service, p_name: name, p_phone: phone, p_slot: slot, p_office: office ?? DEFAULT_OFFICE, p_kind: kind ?? null, p_day: day ?? todayStr() })
-    if (error) throw new Error(/full|past|limit/.exec(error.message)?.[0] ?? 'failed')
+    if (error) throw new Error(/full|past|limit|conflict/.exec(error.message)?.[0] ?? 'failed')
     const tk = { ...(data as Ticket), name, phone }
     localStorage.setItem(MY_KEY, String(tk.num))
     await pull()
@@ -148,6 +158,16 @@ export const setCrowd = (office: string, c: Crowd | '') => mutate(s => {
   s.crowd = all
 })
 export const setFile = (num: number, f: FileState | '') => mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.file = f || undefined })
+// Remove a ticket from "my tickets". A waiting ticket is cancelled (its slot is freed); a ticket being served cannot be removed.
+export async function deleteTicket(num: number): Promise<void> {
+  if (sb) {
+    const { error } = await sb.rpc('dawr_delete_ticket', { p_num: num })
+    if (error) throw new Error(/busy/.test(error.message) ? 'busy' : 'failed')
+    await pull()
+    return
+  }
+  await mutate(s => { s.tickets = s.tickets.filter(x => x.num !== num) })
+}
 export const resetDemo = () => { localStorage.removeItem(MY_KEY); if (!sb) save(seed()) }
 
 // Smart slots: typical hourly demand (9h..15h) + live bookings on the slot
@@ -160,9 +180,10 @@ export const CAP = 4
 export const isPast = (slot: string, day?: string) => { if (day && day > todayStr()) return false; const [h, m] = slot.split(':').map(Number); const d = new Date(); return h * 60 + m <= d.getHours() * 60 + d.getMinutes() }
 export const slotCount = (s: State, slot: string, office?: string, day?: string) =>
   s.tickets.filter(t => t.slot === slot && dayOf(t) === (day ?? todayStr()) && (t.status === 'waiting' || t.status === 'serving') && (!office || where(t) === office)).length
-export const SLOT_ERR: Record<'full' | 'past' | 'limit' | 'none', [string, string, string]> = {
+export const SLOT_ERR: Record<'full' | 'past' | 'limit' | 'conflict' | 'none', [string, string, string]> = {
   full: ['This time slot is full. Choose another.', 'Ce créneau est complet. Choisissez-en un autre.', 'هذا الموعد ممتلئ. اختر موعداً آخر.'],
   past: ['This time has passed. Choose another.', 'Cet horaire est passé. Choisissez-en un autre.', 'فات هذا الوقت. اختر موعداً آخر.'],
-  limit: ['You already have 3 active tickets. Finish one before booking another.', 'Vous avez déjà 3 tickets actifs. Terminez-en un avant d’en réserver un autre.', 'لديك 3 تذاكر نشطة. أنهِ إحداها قبل حجز تذكرة أخرى.'],
+  limit: ['You already have 4 active tickets, the maximum.', 'Vous avez déjà 4 tickets actifs, le maximum.', 'لديك 4 تذاكر نشطة، وهذا هو الحد الأقصى.'],
+  conflict: ['You already have a ticket at this time. Choose another time.', 'Vous avez déjà un ticket à cette heure. Choisissez un autre horaire.', 'لديك تذكرة أخرى في نفس الوقت. اختر وقتاً آخر.'],
   none: ['No time slots left today at this office. Try another office or come back tomorrow.', 'Plus de créneaux aujourd’hui dans ce bureau. Essayez un autre bureau ou revenez demain.', 'لا توجد مواعيد متبقية اليوم في هذا المكتب. جرّب مكتباً آخر أو عد غداً.']
 }
