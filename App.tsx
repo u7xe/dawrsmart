@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useI18n } from './i18n'
 import { Card, LangSwitch, Logo, cx } from './ui'
 import Landing from './Landing'
-import Citizen from './Citizen'
+import Citizen, { Tickets } from './Citizen'
 import Clerk from './Clerk'
 import Verify from './Verify'
 import Analytics from './Analytics'
@@ -17,8 +17,9 @@ const useHash = () => {
 }
 // Same app, two links: the staff link only shows clerk pages, the citizen link only citizen pages.
 const STAFF = location.hostname.includes('mowadafin')
-const SITE_NAV = STAFF ? ['clerk', 'analytics'] : ['citizen', 'verify']
-const GUARDED = ['citizen', 'verify', 'clerk', 'analytics']
+const SITE_NAV = STAFF ? ['clerk', 'analytics'] : ['citizen', 'tickets', 'verify']
+const GUARDED = ['citizen', 'tickets', 'verify', 'clerk', 'analytics']
+const TICKETS_L = ['My tickets', 'Mes tickets', 'تذاكري']
 const OTHER = STAFF ? 'https://dawrsmart.vercel.app' : 'https://dawrsmart-mowadafin.vercel.app'
 const MSG: Record<string, [string, string, string]> = {
   staff: ['This link is for citizens. Staff sign in here:', 'Ce lien est réservé aux citoyens. Les agents se connectent ici :', 'هاد الرابط ديال المواطنين. الموظفين يدخلو من هنا:'],
@@ -44,6 +45,7 @@ function useIsClerk(cached: boolean, signedIn: boolean): boolean {
 
 export default function App() {
   const { t, lang } = useI18n()
+  const label = (n: string) => n === 'tickets' ? TICKETS_L[lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0] : t('nav.' + n)
   const [page, arg] = useHash()
   const user = useUser()
   const isClerk = useIsClerk(user?.role === 'clerk', !!user)
@@ -60,14 +62,14 @@ export default function App() {
       <header className="sticky top-0 z-10 border-b border-line bg-night/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <a href="#/" aria-label="DawrSmart"><Logo /></a>
-          <nav className="hidden items-center gap-1 md:flex">{nav.map(n => <a key={n} href={`#/${n}`} className={cx('rounded-lg px-3 py-2 text-sm transition-colors', page === n ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{t('nav.' + n)}</a>)}</nav>
+          <nav className="hidden items-center gap-1 md:flex">{nav.map(n => <a key={n} href={`#/${n}`} className={cx('rounded-lg px-3 py-2 text-sm transition-colors', page === n ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{label(n)}</a>)}</nav>
           <div className="flex items-center gap-2"><a href="#/account" className={cx('max-w-[7rem] truncate rounded-lg px-3 py-2 text-sm transition-colors', page === 'account' ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{user ? user.name.split(' ')[0] : t('u.signin')}</a><LangSwitch /></div>
         </div>
-        <nav className="flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">{nav.map(n => <a key={n} href={`#/${n}`} className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm', page === n ? 'bg-raise text-ink' : 'text-muted')}>{t('nav.' + n)}</a>)}</nav>
+        <nav className="flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">{nav.map(n => <a key={n} href={`#/${n}`} className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm', page === n ? 'bg-raise text-ink' : 'text-muted')}>{label(n)}</a>)}</nav>
       </header>
       <main className="flex-1">
         <div key={page} className="rise">
-        {redirecting ? null : wrongSite && page !== 'account' ? <WrongSite lang={lang} /> : !user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
+        {redirecting ? null : wrongSite && page !== 'account' ? <WrongSite lang={lang} /> : !user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'tickets' ? <Tickets /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
         </div>
       </main>
       {!isLive && <footer className="border-t border-line py-6 text-center text-xs text-muted">{t('foot')}</footer>}

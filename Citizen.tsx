@@ -25,14 +25,18 @@ const FUT: [string, string, string] = ['Your appointment is tomorrow. The queue 
 const MY_T: [string, string, string] = ['My tickets', 'Mes tickets', 'تذاكري']
 const MAX_T: [string, string, string] = ['You have reached the limit of 4 active tickets.', 'Vous avez atteint la limite de 4 tickets actifs.', 'وصلت إلى الحد الأقصى: 4 تذاكر نشطة.']
 
+// Booking (and a single ticket) live at #/citizen, the list of all my tickets at #/tickets.
 export default function Citizen({ id }: { id?: string }) {
   const s = useStore()
-  const my = myTickets(s)
   const pre = id?.startsWith('s-') ? id.slice(2) : ''
   const num = id && /^\d+$/.test(id) ? Number(id) : null
   const ticket = num != null ? s.tickets.find(x => x.num === num) : undefined
-  const wizard = id === 'new' || !!pre || (num == null && my.length === 0)
-  return <div className="mx-auto max-w-2xl px-5 py-12">{ticket ? <Track ticket={ticket} onNew={() => { location.hash = '#/citizen/new' }} /> : wizard ? <Wizard key={id ?? ''} start={pre} onDone={n => { location.hash = '#/citizen/' + n }} /> : <MyTickets list={my} />}</div>
+  return <div className="mx-auto max-w-2xl px-5 py-12">{ticket ? <Track ticket={ticket} onNew={() => { location.hash = '#/citizen' }} /> : <Wizard key={id ?? ''} start={pre} onDone={n => { location.hash = '#/citizen/' + n }} />}</div>
+}
+
+export function Tickets() {
+  const s = useStore()
+  return <div className="mx-auto max-w-2xl px-5 py-12"><MyTickets list={myTickets(s)} /></div>
 }
 
 const DEL: [string, string, string] = ['Remove', 'Supprimer', 'حذف']
@@ -70,7 +74,7 @@ function MyTickets({ list }: { list: Ticket[] }) {
       <div className="mt-6 space-y-3">{active.map(row)}</div>
       {old.length > 0 && <><h2 className="mb-3 mt-8 text-sm text-gold">{HIST[li]}</h2><div className="space-y-3">{old.map(row)}</div></>}
       {msg && <p className="mt-4 text-sm text-red-300" role="alert">{msg}</p>}
-      {active.length >= 4 ? <p className="mt-6 text-sm text-gold">{MAX_T[li]}</p> : <a href="#/citizen/new" className="mt-6 inline-flex h-12 items-center rounded-xl bg-green-dark px-6 font-medium text-white hover:opacity-90">{t('t.new')}</a>}
+      {active.length >= 4 ? <p className="mt-6 text-sm text-gold">{MAX_T[li]}</p> : <a href="#/citizen" className="mt-6 inline-flex h-12 items-center rounded-xl bg-green-dark px-6 font-medium text-white hover:opacity-90">{t('t.new')}</a>}
     </div>
   )
 }
@@ -333,7 +337,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Btn variant="ghost" onClick={ics}>{t('t.cal')}</Btn>
         {typeof Notification !== 'undefined' && notif === 'default' && <Btn variant="ghost" onClick={() => Notification.requestPermission().then(setNotif)}>{t('t.notify')}</Btn>}
-        <Btn variant="ghost" onClick={() => { location.hash = '#/citizen' }}>{MY_T[li]}</Btn>
+        <Btn variant="ghost" onClick={() => { location.hash = '#/tickets' }}>{MY_T[li]}</Btn>
         <Btn variant="ghost" onClick={onNew}>{t('t.new')}</Btn>
       </div>
     </div>

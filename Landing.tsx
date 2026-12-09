@@ -32,7 +32,7 @@ export default function Landing() {
   const feats = [['f1', 'M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z'], ['f2', 'M9 12l2 2 4-4M7 3h8l4 4v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z'], ['f3', 'M12 7v5l3 2M21 12a9 9 0 11-18 0 9 9 0 0118 0z']]
   return (
     <>
-      {my.length > 0 && <a href="#/citizen" className="block bg-green-dark px-5 py-3 text-center font-medium text-white hover:opacity-90">{MINE[li].replace('{n}', String(my.length))}</a>}
+      {my.length > 0 && <a href="#/tickets" className="block bg-green-dark px-5 py-3 text-center font-medium text-white hover:opacity-90">{MINE[li].replace('{n}', String(my.length))}</a>}
       <nav aria-label={t('h.quick')} className="border-b border-line bg-panel/60 backdrop-blur">
         <div className="no-bar stagger mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-3">
           {['residence', 'cnie', 'birth', 'legal'].map(id => (
