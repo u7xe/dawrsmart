@@ -233,7 +233,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             {['', ...CITIES.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={area === c} onClick={() => setArea(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', area === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('city.' + c) : LABEL.all[li]}</button>)}
           </div>
           <div className="mt-4 max-h-[26rem] space-y-2 overflow-y-auto pe-1">
-            {shown.length === 0 && <p className="rounded-xl border border-line bg-panel p-4 text-sm text-muted">{AT_MSG.noOffice[li]}</p>}
+            {shown.length === 0 && <div className="rounded-xl border border-line bg-panel p-4 text-sm text-muted"><p>{AT_MSG.noOffice[li]}</p><a href={mapsNear(at, oq)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-green hover:underline">{AT_MSG.nearest[li]} · {oq.trim() || AT[at][li]}</a></div>}
             {shown.map(o => (
               <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
                 <input type="radio" name="office" className="mt-1 h-5 w-5 accent-[#2BAA66]" checked={office === o.id} onChange={() => setOffice(o.id)} />
