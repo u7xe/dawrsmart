@@ -6,9 +6,9 @@ interface Result { conf: number; words: number; text: string; checks: [string, b
 const SERVICE_LABEL: [string, string, string] = ['Service', 'Service', 'الخدمة']
 const DOCS_LABEL: [string, string, string] = ['Required documents', 'Documents requis', 'الوثائق المطلوبة']
 const CHECKLIST_NOTE: [string, string, string] = [
-  'Checklist for the selected service. OCR cannot confirm that every required document is present.',
-  'Liste des pièces pour le service choisi. L’OCR ne peut pas confirmer que toutes les pièces requises sont présentes.',
-  'هذه لائحة وثائق الخدمة المختارة. لا يستطيع OCR تأكيد وجود جميع الوثائق المطلوبة.'
+  'Indicative checklist only; requirements can vary and may be incomplete. Confirm the exact list with the official administration. OCR cannot confirm every required document is present.',
+  'Liste indicative, potentiellement incomplète et variable selon l’administration. Confirmez la liste exacte auprès de l’administration officielle. L’OCR ne confirme pas la présence de toutes les pièces.',
+  'هذه لائحة استرشادية قد تكون غير مكتملة وتختلف حسب الإدارة. تأكد من اللائحة الدقيقة لدى الإدارة الرسمية. لا يستطيع OCR تأكيد وجود جميع الوثائق المطلوبة.'
 ]
 const PRIVACY_NOTE: [string, string, string] = [
   'The image is processed in this browser and is not uploaded by this checker.',
