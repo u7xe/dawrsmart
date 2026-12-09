@@ -1,37 +1,80 @@
-import { useState } from 'react'
-import { useI18n } from './i18n'
+import { useEffect, useState } from 'react'
+import { SERVICES, useI18n } from './i18n'
 import { Btn, Card, cx } from './ui'
 
 interface Result { conf: number; words: number; text: string; checks: [string, boolean][] }
+const CHECKLIST_NOTE: [string, string, string] = [
+  'Checklist for the selected service. OCR cannot confirm that every required document is present.',
+  'Liste des pièces pour le service choisi. L’OCR ne peut pas confirmer que toutes les pièces requises sont présentes.',
+  'هذه لائحة وثائق الخدمة المختارة. لا يستطيع OCR تأكيد وجود جميع الوثائق المطلوبة.'
+]
+const PRIVACY_NOTE: [string, string, string] = [
+  'The image is processed in this browser and is not uploaded by this checker.',
+  'L’image est traitée dans ce navigateur et n’est pas envoyée par cet outil.',
+  'تتم معالجة الصورة داخل المتصفح ولا يرفعها هذا الفاحص.'
+]
+const FILE_ERROR: [string, string, string] = [
+  'Choose a JPG, PNG or WebP image under 10 MB.',
+  'Choisissez une image JPG, PNG ou WebP de moins de 10 Mo.',
+  'اختر صورة JPG أو PNG أو WebP أقل من 10 ميغابايت.'
+]
+const SIZE_ERROR: [string, string, string] = [
+  'The image is too large. Maximum size: 10 MB.',
+  'L’image est trop volumineuse. Taille maximale : 10 Mo.',
+  'حجم الصورة كبير جداً. الحد الأقصى 10 ميغابايت.'
+]
+const OCR_ERROR: [string, string, string] = [
+  'Text recognition failed. Try a clearer image.',
+  'La reconnaissance du texte a échoué. Essayez une image plus nette.',
+  'تعذرت قراءة النص. جرّب صورة أوضح.'
+]
 
 export default function Verify() {
-  const { t } = useI18n()
+  const { t, lang } = useI18n()
+  const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
+  const [service, setService] = useState('residence')
   const [file, setFile] = useState<File | null>(null)
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState(false)
+  const [err, setErr] = useState<'type' | 'size' | 'ocr' | ''>('')
   const [res, setRes] = useState<Result | null>(null)
+  const selected = SERVICES.find(x => x.id === service) ?? SERVICES[0]
 
-  const pick = (f?: File) => { if (!f) return; setFile(f); setRes(null); setErr(false); setUrl(URL.createObjectURL(f)) }
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
+
+  const pick = (f?: File) => {
+    if (!f) return
+    setRes(null)
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { setErr('type'); return }
+    if (f.size > 10 * 1024 * 1024) { setErr('size'); return }
+    setErr('')
+    setFile(f)
+    setUrl(URL.createObjectURL(f))
+  }
+
   const run = async () => {
     if (!file) return
-    setBusy(true); setErr(false)
+    setBusy(true); setErr('')
+    let worker: Awaited<ReturnType<typeof import('tesseract.js')['createWorker']>> | null = null
     try {
       const { createWorker } = await import('tesseract.js')
-      const w = await createWorker('fra+ara')
-      const { data } = await w.recognize(file); await w.terminate()
+      worker = await createWorker('fra+ara')
+      const { data } = await worker.recognize(file)
       const text = data.text.trim()
       const lines = text.split('\n')
       setRes({
-        conf: Math.round(data.confidence), words: text.split(/\s+/).filter(x => x.length > 1).length, text,
+        conf: Math.round(data.confidence),
+        words: text.split(/\s+/).filter(x => x.length > 1).length,
+        text,
         checks: [
           ['v.c.text', text.length >= 40],
-          ['v.c.date', /\b\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4}\b/.test(text)],
+          ['v.c.date', /\b\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}\b/.test(text)],
           ['v.c.id', /\b[A-Z]{1,2}\s?\d{5,8}\b/i.test(text)],
           ['v.c.name', lines.some(l => (l.match(/\p{L}{3,}/gu) || []).length >= 2)]
         ]
       })
-    } catch { setErr(true) } finally { setBusy(false) }
+    } catch { setErr('ocr') }
+    finally { if (worker) await worker.terminate(); setBusy(false) }
   }
   const level = res ? (res.conf >= 75 ? 'good' : res.conf >= 50 ? 'fair' : 'poor') : 'poor'
 
@@ -39,13 +82,28 @@ export default function Verify() {
     <div className="mx-auto max-w-2xl px-5 py-12">
       <h1 className="text-2xl font-semibold">{t('v.title')}</h1>
       <p className="mt-2 text-muted">{t('v.sub')}</p>
-      <label className="mt-8 flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-panel p-8 text-center transition-colors hover:border-green-dark">
+
+      <Card className="mt-6">
+        <label className="block text-sm text-muted">
+          {t('v.title')} · {t('c.service')}
+          <select value={service} onChange={e => setService(e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-line bg-raise px-3 text-ink">
+            {SERVICES.map(x => <option key={x.id} value={x.id}>{t('s.' + x.id)}</option>)}
+          </select>
+        </label>
+        <h2 className="mt-5 text-sm font-medium">{t('c.docs')}</h2>
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {selected.docs.map(doc => <li key={doc} className="flex items-start gap-2 text-sm text-muted"><span className="text-gold">•</span><span>{t('doc.' + doc)}</span></li>)}
+        </ul>
+        <p className="mt-4 text-xs leading-relaxed text-muted">{CHECKLIST_NOTE[li]}</p>
+      </Card>
+
+      <label className="mt-6 flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line bg-panel p-8 text-center transition-colors hover:border-green-dark">
         {url ? <img src={url} alt="" className="max-h-64 rounded-lg" /> : <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#C8A35B" strokeWidth="1.6" strokeLinecap="round"><path d="M12 16V4m0 0L7 9m5-5l5 5M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3" /></svg>}
         <span className="text-sm text-muted">{file ? file.name : t('v.choose')}</span>
-        <input type="file" accept="image/*" className="sr-only" onChange={e => pick(e.target.files?.[0])} />
+        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={e => pick(e.target.files?.[0])} />
       </label>
-      <div className="mt-4 flex items-center gap-4"><Btn onClick={run} disabled={!file || busy}>{busy ? t('v.reading') : t('v.run')}</Btn><span className="text-xs text-muted">{t('v.first')}</span></div>
-      {err && <p className="mt-4 text-sm text-red-300">{t('v.err')}</p>}
+      <div className="mt-4 flex items-center gap-4"><Btn onClick={run} disabled={!file || busy}>{busy ? t('v.reading') : t('v.run')}</Btn><span className="text-xs text-muted">{PRIVACY_NOTE[li]}</span></div>
+      {err && <p className="mt-4 text-sm text-red-300" role="alert">{({type:FILE_ERROR,size:SIZE_ERROR,ocr:OCR_ERROR})[err][li]}</p>}
       {res && (
         <Card className="pop mt-8">
           <div className="flex items-center justify-between"><span className="text-muted">{t('v.conf')}</span><span className={cx('font-medium', level === 'good' ? 'text-green' : level === 'fair' ? 'text-gold' : 'text-red-300')}>{res.conf}% · {t('v.' + level)}</span></div>
