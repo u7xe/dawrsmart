@@ -141,23 +141,30 @@ export async function book(service: string, name: string, phone: string, slot: s
   return t
 }
 // Clerk actions only touch the queue of the office they are working in.
-export const nextCitizen = (office?: string) => mutate(s => {
+// In live mode each action is ONE command sent to the server (dawr_clerk_action), which checks that this
+// clerk is assigned to that office and writes an audit log line. The browser never rewrites the queue.
+const act = async (action: string, office: string, extra: Record<string, unknown> = {}): Promise<void> => {
+  const { error } = await sb!.rpc('dawr_clerk_action', { p_action: action, p_office: office, ...extra })
+  if (error) throw new Error(error.message)
+  await pull()
+}
+export const nextCitizen = (office?: string): Promise<void> => sb && office ? act('next', office) : mutate(s => {
   const c = serving(s, office); if (c) c.status = 'done'
   const n = waiting(s, office)[0]; if (n) { n.status = 'serving'; n.recalls = 0 }
 })
-export const skipCurrent = (office?: string) => mutate(s => { const c = serving(s, office); if (c) c.status = 'skipped' })
-export const recall = (office?: string) => mutate(s => {
+export const skipCurrent = (office?: string): Promise<void> => sb && office ? act('skip', office) : mutate(s => { const c = serving(s, office); if (c) c.status = 'skipped' })
+export const recall = (office?: string): Promise<void> => sb && office ? act('recall', office) : mutate(s => {
   const c = serving(s, office)
   if (c) c.recalls++
   else { const k = skipped(s, office).pop(); if (k) { k.status = 'serving'; k.recalls = 1 } }
 })
-export const requeue = (num: number) => mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.status = 'waiting' })
-export const setCrowd = (office: string, c: Crowd | '') => mutate(s => {
+export const requeue = (num: number, office?: string): Promise<void> => sb && office ? act('requeue', office, { p_num: num }) : mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.status = 'waiting' })
+export const setCrowd = (office: string, c: Crowd | ''): Promise<void> => sb ? act('crowd', office, { p_value: c }) : mutate(s => {
   const all = { ...(s.crowd ?? {}) }
   if (c) all[office] = c; else delete all[office]
   s.crowd = all
 })
-export const setFile = (num: number, f: FileState | '') => mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.file = f || undefined })
+export const setFile = (num: number, f: FileState | '', office?: string): Promise<void> => sb && office ? act('file', office, { p_num: num, p_value: f }) : mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.file = f || undefined })
 // Remove a ticket from "my tickets". A waiting ticket is cancelled (its slot is freed); a ticket being served cannot be removed.
 export async function deleteTicket(num: number): Promise<void> {
   if (sb) {
@@ -183,7 +190,7 @@ export const slotLevel = (s: State, slot: string, office?: string, day?: string)
 export const slotLoad = (s: State, slot: string, office?: string, day?: string) =>
   LEVEL_SCORE[slotLevel(s, slot, office, day)] * 10 + slotCount(s, slot, office, day)
 // Clerk: set (or clear, with '') the crowding of one of today's slots for an office.
-export const setSlotCrowd = (office: string, slot: string, c: Crowd | '') => mutate(s => {
+export const setSlotCrowd = (office: string, slot: string, c: Crowd | ''): Promise<void> => sb ? act('slotcrowd', office, { p_slot: slot, p_value: c }) : mutate(s => {
   const all = { ...(s.slotCrowd ?? {}) }
   for (const key of Object.keys(all)) if (key.split('|')[1] < todayStr()) delete all[key]
   const k = `${office}|${todayStr()}|${slot}`
