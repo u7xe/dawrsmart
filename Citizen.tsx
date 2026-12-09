@@ -120,7 +120,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const open = (sl: string) => !isPast(sl, dayStr) && slotCount(st, sl, office, dayStr) < CAP && !my.some(x => dayOf(x) === dayStr && x.slot === sl)
   const free = loads.filter(l => open(l[0]))
   const best = free.length ? free.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ''
-  const dot = (n: number) => (n < 3 ? 'bg-green' : n < 5 ? 'bg-gold' : 'bg-red-400')
+  const dot = (n: number) => (n < 10 ? 'bg-green' : n < 20 ? 'bg-gold' : 'bg-red-400')
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)
   const [ticked, setTicked] = useState<number[]>([])
   const user = useUser()

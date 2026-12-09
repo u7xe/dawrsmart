@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { useI18n } from './i18n'
 import { OFFICES } from './offices'
 import { CROWD, CROWD_STYLE, FILE, HEAD, PRIO } from './info'
-import { DEFAULT_OFFICE, FAIL, dayOf, disp, todayStr, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
+import { Crowd, DEFAULT_OFFICE, FAIL, dayOf, disp, isPast, setSlotCrowd, slotLevel, slots, todayStr, nextCitizen, recall, requeue, resetDemo, serving, skipCurrent, skipped, useStore, waiting, isLive, setCrowd, setFile, FileState } from './store'
 import { Badge, Btn, Card, Stat, cx } from './ui'
+
+const SLOTS_T: [string, string, string] = ['Time-slot crowding, today', 'Affluence par créneau, aujourd’hui', 'ازدحام المواعيد، اليوم']
+const SLOTS_H: [string, string, string] = ['Automatic from the bookings. Tap a time to set it yourself (✎); the last tap returns it to automatic.', 'Automatique selon les réservations. Touchez un horaire pour le fixer vous-même (✎) ; le dernier toucher le remet en automatique.', 'تلقائي حسب الحجوزات. اضغط على موعد لتحديده بنفسك (✎)، والضغطة الأخيرة ترجعه تلقائياً.']
 
 export default function Clerk() {
   const { t, lang } = useI18n(); const s = useStore()
@@ -31,6 +34,18 @@ export default function Clerk() {
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <span className="font-medium">{HEAD.crowd[li]}</span>
           <div className="flex flex-wrap gap-2">{(['busy', 'medium', 'empty', 'none'] as const).map(c => <button key={c} type="button" aria-pressed={level === c} onClick={() => run(setCrowd(office, c === 'none' ? '' : c))} className={cx('h-10 rounded-full border px-4 text-sm', level === c ? CROWD_STYLE[c] : 'border-line text-muted hover:text-ink')}>{CROWD[c][li]}</button>)}</div>
+        </div>
+      </Card>
+      <Card className="mb-6 !p-5">
+        <div className="font-medium">{SLOTS_T[li]}</div>
+        <p className="mt-1 text-xs text-muted">{SLOTS_H[li]}</p>
+        <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-7" dir="ltr">
+          {slots().map(sl => {
+            const lv = slotLevel(s, sl, office)
+            const manual = !!s.slotCrowd?.[`${office}|${todayStr()}|${sl}`]
+            const next: Crowd | '' = !manual ? 'empty' : lv === 'empty' ? 'medium' : lv === 'medium' ? 'busy' : ''
+            return <button key={sl} type="button" disabled={isPast(sl)} title={CROWD[lv][li]} onClick={() => run(setSlotCrowd(office, sl, next))} className={cx('h-11 rounded-lg border text-sm tabular-nums disabled:opacity-40', CROWD_STYLE[lv])}>{sl}{manual && ' ✎'}</button>
+          })}
         </div>
       </Card>
       {wait.some(x => x.priority) && <div className="pop mb-6 rounded-2xl border border-gold bg-gold-tint p-4 text-gold" role="status">

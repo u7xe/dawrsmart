@@ -6,7 +6,7 @@ export type Crowd = 'busy' | 'medium' | 'empty'
 export type FileState = 'received' | 'processing' | 'ready'
 export type Prio = 'elderly' | 'pregnant' | 'disabled'
 export interface Ticket { day?: string; no?: number; file?: FileState; kind?: Prio; num: number; service: string; name: string; phone: string; slot: string; status: Status; recalls: number; office?: string; priority?: boolean; at: number }
-export interface State { tickets: Ticket[]; nextNum: number; crowd?: Record<string, Crowd> }
+export interface State { tickets: Ticket[]; nextNum: number; crowd?: Record<string, Crowd>; slotCrowd?: Record<string, Crowd> }
 
 const KEY = 'dawrsmart:v1'
 export const MY_KEY = 'dawrsmart:my'
@@ -170,10 +170,26 @@ export async function deleteTicket(num: number): Promise<void> {
 }
 export const resetDemo = () => { localStorage.removeItem(MY_KEY); if (!sb) save(seed()) }
 
-// Smart slots: typical hourly demand (9h..15h) + live bookings on the slot
-const BASE = [2, 3, 3, 1, 0, 1, 1]
+// Crowding of a time slot: set by the clerk if they chose a level, otherwise automatic from real bookings
+// (0-1 booked = empty, 2-3 = medium, full = busy).
+const LEVEL_SCORE: Record<Crowd, number> = { empty: 0, medium: 1, busy: 2 }
+export const slotLevel = (s: State, slot: string, office?: string, day?: string): Crowd => {
+  const set = s.slotCrowd?.[`${office ?? DEFAULT_OFFICE}|${day ?? todayStr()}|${slot}`]
+  if (set) return set
+  const n = slotCount(s, slot, office, day)
+  return n >= CAP ? 'busy' : n >= 2 ? 'medium' : 'empty'
+}
+// Sorting score used to suggest the quietest slot (level first, then number of bookings).
 export const slotLoad = (s: State, slot: string, office?: string, day?: string) =>
-  (BASE[Number(slot.slice(0, 2)) - 9] ?? 1) + slotCount(s, slot, office, day)
+  LEVEL_SCORE[slotLevel(s, slot, office, day)] * 10 + slotCount(s, slot, office, day)
+// Clerk: set (or clear, with '') the crowding of one of today's slots for an office.
+export const setSlotCrowd = (office: string, slot: string, c: Crowd | '') => mutate(s => {
+  const all = { ...(s.slotCrowd ?? {}) }
+  for (const key of Object.keys(all)) if (key.split('|')[1] < todayStr()) delete all[key]
+  const k = `${office}|${todayStr()}|${slot}`
+  if (c) all[k] = c; else delete all[k]
+  s.slotCrowd = all
+})
 
 // Real capacity: at most CAP people per time slot, per office. Past slots are closed.
 export const CAP = 4
