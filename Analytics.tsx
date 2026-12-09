@@ -6,6 +6,7 @@ import { Card, Stat } from './ui'
 
 const MODE: [string, string, string] = ['Live database data', 'Données de la base en direct', 'بيانات مباشرة من قاعدة البيانات']
 const DEMO: [string, string, string] = ['Demo data · not real activity', 'Données de démonstration · pas une activité réelle', 'بيانات تجريبية · ليست نشاطاً حقيقياً']
+const SERVICE_VOLUME: [string, string, string] = ['Bookings by service', 'Réservations par service', 'الحجوزات حسب الخدمة']
 const EMPTY: [string, string, string] = ['No bookings yet for this selection.', 'Aucune réservation pour cette sélection.', 'لا توجد حجوزات في هذا الاختيار بعد.']
 const HOURS = Array.from({ length: 9 }, (_, i) => i + 8)
 
@@ -67,7 +68,7 @@ export default function Analytics() {
             <p className="mt-3 text-xs text-muted">{live ? MODE[li] : DEMO[li]}</p>
           </Card>
           <Card className="md:col-span-2">
-            <div className="mb-6 font-medium">{t('a.wait')}</div>
+            <div className="mb-6 font-medium">{SERVICE_VOLUME[li]}</div>
             {byService.length === 0 ? <p className="text-sm text-muted">{EMPTY[li]}</p> : (
               <div className="space-y-5">
                 {byService.map(x => (
