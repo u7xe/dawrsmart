@@ -1,4 +1,34 @@
-# DawrSmart — database setup
+# DawrSmart — دورك ذكي
+
+DawrSmart is an independent pilot for digital administration queues in Morocco. Citizens can review service checklists, reserve a time, receive a QR ticket and follow the queue. Clerks can advance the queue and update ticket/file status.
+
+> This is a pilot project, not an official government service. Document requirements, fees and office details must be confirmed with the relevant administration before real-world use.
+
+## Features
+
+- Citizen booking flow with office, service, day and time selection.
+- Ticket QR code and queue status.
+- Clerk workspace for next, skip, recall, requeue and file status.
+- Arabic, French and English interface.
+- Local demo mode when Supabase environment variables are not configured.
+- Live shared queue when Supabase is configured.
+- On-device OCR assistance. OCR extracts text only; it does not prove that a document is genuine or valid.
+
+## Local development
+
+1. Install Node.js 20 or later.
+2. Install dependencies with `npm ci`.
+3. Copy `.env.example` to `.env.local` and configure the Supabase URL and anon key only if using live mode.
+4. Run `npm run dev`.
+
+Useful checks:
+
+- `npm run validate:json` — validates the checked-in JSON configuration files.
+- `npm run typecheck` — TypeScript check.
+- `npm test` is not configured; CI currently runs the logic tests with Vitest.
+- `npm run build` — production build.
+
+## Supabase database setup
 
 Run these SQL files in Supabase → SQL Editor, in this order:
 
@@ -6,7 +36,9 @@ Run these SQL files in Supabase → SQL Editor, in this order:
 2. `auth.sql` — creates citizen profiles, the sign-up trigger and login lookup function.
 3. `migrations/20261209_queue_security.sql` — stores personal ticket details separately and routes booking and clerk actions through restricted database functions.
 
-## Give a clerk access to an office
+**Do not apply migrations to a live database until you have a backup and reviewed the SQL.** The repository does not verify whether these files have been applied to your Supabase project.
+
+### Give a clerk access to an office
 
 Only do this from a trusted administrator session:
 
@@ -19,20 +51,35 @@ on conflict do nothing;
 
 Use an office ID defined in `offices.ts`. The clerk should sign out and back in after the role change.
 
-## Audit log
+### Audit log
 
 ```sql
 select at, action, office, ticket_num from public.audit_log order by id desc limit 50;
 ```
 
-## Supabase Auth setting
+### Authentication pilot limitation
 
-The app creates an internal Auth email from the CNIE (`<cnie>@dawrsmart.example.com`). In Supabase Auth, disable email confirmation for this pilot flow; otherwise sign-up will wait for a confirmation message sent to this synthetic address. Use a real email/phone only as the contact stored in the profile.
+The current pilot derives an internal Supabase Auth email from the CNIE. This is not a production-ready identity-verification flow. Supabase email confirmation cannot be completed at the generated placeholder address. Do not open registration to real citizens or store real personal data until a proper verified email/phone authentication flow and account-recovery process are implemented.
 
-## Security notes
+## PWA and offline behavior
 
-- The public queue contains queue metadata, not citizen names or phone numbers.
-- Names and phone numbers are stored in `ticket_private`; row-level policies limit reads to the ticket owner and assigned office clerks.
-- Booking, cancellation and clerk actions use database functions. Do not grant clients direct write access to queue or private-ticket tables.
+The app includes an installable web-app manifest and a service worker that caches the application shell/static assets. This does **not** provide background push notifications or offline booking. Queue updates and bookings still require a network connection.
+
+## Privacy and security
+
+- The public queue is designed to contain queue metadata, not names or phone numbers.
+- Personal ticket details are stored in `ticket_private`; policies restrict access to the owner and assigned office clerks.
+- Booking and clerk actions use database functions. Do not grant clients direct write access to queue/private-ticket tables.
 - Never put the Supabase `service_role` key or database password in frontend code or this repository.
-- Apply the SQL files in order and verify the policies and functions in Supabase before enabling the live app for real users.
+- Configure `VITE_DATA_CONTACT_EMAIL` to show a real contact address for privacy requests. Do not invent a contact address.
+- The privacy text is not legal advice or a legal review. Obtain a review against Moroccan Law 09-08 before public launch.
+- Confirm official document requirements, fees and office locations before relying on them.
+
+## Deployment checklist
+
+- Apply and verify the SQL files in the intended Supabase project.
+- Confirm RLS policies, grants, functions, Realtime and clerk-office assignments in the deployed database.
+- Configure environment variables in the hosting provider.
+- Configure a real privacy contact and account-deletion/data-request process.
+- Test booking, cancellation, multiple clerks, queue transitions, network failure and mobile installation against the deployed site.
+- Do not treat a successful build or HTTP 200 response as proof of production readiness.
