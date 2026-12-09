@@ -29,9 +29,21 @@ export const AT_MSG = {
   onlyHere: ['Offices that issue this service:', 'Bureaux qui délivrent ce service :', 'المكاتب التي تقدم هذه الخدمة:'] as L3,
   online: ['This service is done online, no visit needed:', 'Ce service se fait en ligne, sans déplacement :', 'هذه الخدمة تتم عبر الإنترنت دون الحاجة إلى التنقل:'] as L3,
   consulate: ['Apply with the consulate or visa centre of the country you are travelling to. Check its official website for the file and appointment.', 'Déposez votre dossier au consulat ou centre de visa du pays de destination. Consultez son site officiel pour le dossier et le rendez-vous.', 'قدّم ملفك لدى قنصلية أو مركز التأشيرة للبلد الذي ستسافر إليه، وراجع موقعه الرسمي لمعرفة الملف والموعد.'] as L3,
+  nearest: ['Find the nearest one on the map', 'Trouver le plus proche sur la carte', 'ابحث عن الأقرب على الخريطة'] as L3,
   open: ['Open the official website', 'Ouvrir le site officiel', 'افتح الموقع الرسمي'] as L3,
   noOffice: ['No office of this type is listed yet in your area.', 'Aucun bureau de ce type n’est encore listé dans votre zone.', 'لا يوجد بعد مكتب من هذا النوع في لائحتنا لمنطقتك.'] as L3
 }
+
+// Google Maps search text for places without a queue in the app (Maps uses the visitor's position).
+export const AT_MAP: Record<At, string> = {
+  commune: '', online: '', consulate: '',
+  caidat: 'Annexe administrative',
+  police: 'Centre d’enregistrement des données identitaires',
+  court: 'Tribunal de première instance',
+  narsa: 'Agence NARSA',
+  tax: 'Direction des impôts'
+}
+export const mapsNear = (at: At) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(AT_MAP[at] + ' Maroc')}`
 
 export const DOCS: Record<string, L3> = {
   cnie: ['National ID card (CNIE)', 'CNIE', 'البطاقة الوطنية'],

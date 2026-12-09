@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
-import { CAP, DEFAULT_OFFICE, FAIL, MY_KEY, SLOT_ERR, disp, isPast, slotCount, todayStr, tomorrowStr, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
-import { AT, AT_MSG, CATS, KW } from './services'
+import { CAP, DEFAULT_OFFICE, FAIL, SLOT_ERR, dayOf, deleteTicket, disp, isActive, isPast, myTickets, slotCount, todayStr, tomorrowStr, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
+import { AT, AT_MAP, AT_MSG, CATS, KW, mapsNear } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
 import { CROWD, CROWD_STYLE, DOC_LINK, FEES, FILE, HEAD, LABEL, LATE, LINKS, MORE, NOTES, PRE, PRIO, WHERE } from './info'
@@ -22,15 +22,57 @@ const DAY_L: Record<'today' | 'tomorrow', [string, string, string]> = { today: [
 const DAY_OVER: [string, string, string] = ['Today’s slots are over, so you are booking for tomorrow.', 'Les créneaux d’aujourd’hui sont terminés : vous réservez pour demain.', 'انتهت مواعيد اليوم، لذلك ستحجز ليوم غد.']
 const FUT: [string, string, string] = ['Your appointment is tomorrow. The queue opens that day.', 'Votre rendez-vous est demain. La file ouvre ce jour-là.', 'موعدك غداً. يفتح الطابور في ذلك اليوم.']
 
+const MY_T: [string, string, string] = ['My tickets', 'Mes tickets', 'تذاكري']
+const MAX_T: [string, string, string] = ['You have reached the limit of 4 active tickets.', 'Vous avez atteint la limite de 4 tickets actifs.', 'وصلت إلى الحد الأقصى: 4 تذاكر نشطة.']
+
 export default function Citizen({ id }: { id?: string }) {
   const s = useStore()
+  const my = myTickets(s)
   const pre = id?.startsWith('s-') ? id.slice(2) : ''
-  const read = () => { const v = pre ? null : id ?? localStorage.getItem(MY_KEY); return v ? Number(v) : null }
-  const [mine, setMine] = useState<number | null>(read)
-  useEffect(() => { setMine(read()) }, [id])
-  const ticket = mine != null ? s.tickets.find(x => x.num === mine) : undefined
-  const reset = () => { localStorage.removeItem(MY_KEY); setMine(null); if (id) location.hash = '#/citizen' }
-  return <div className="mx-auto max-w-2xl px-5 py-12">{ticket ? <Track ticket={ticket} onNew={reset} /> : <Wizard key={pre} start={pre} onDone={n => { setMine(n); if (pre) location.hash = '#/citizen' }} />}</div>
+  const num = id && /^\d+$/.test(id) ? Number(id) : null
+  const ticket = num != null ? s.tickets.find(x => x.num === num) : undefined
+  const wizard = id === 'new' || !!pre || (num == null && my.length === 0)
+  return <div className="mx-auto max-w-2xl px-5 py-12">{ticket ? <Track ticket={ticket} onNew={() => { location.hash = '#/citizen/new' }} /> : wizard ? <Wizard key={id ?? ''} start={pre} onDone={n => { location.hash = '#/citizen/' + n }} /> : <MyTickets list={my} />}</div>
+}
+
+const DEL: [string, string, string] = ['Remove', 'Supprimer', 'حذف']
+const DEL2: [string, string, string] = ['Tap again to confirm', 'Appuyez encore pour confirmer', 'اضغط مرة أخرى للتأكيد']
+const DEL_BUSY: [string, string, string] = ['This ticket is being served, it cannot be removed now.', 'Ce ticket est en cours de service, il ne peut pas être supprimé.', 'هذه التذكرة قيد الخدمة، لا يمكن حذفها الآن.']
+const HIST: [string, string, string] = ['History', 'Historique', 'السجل']
+const KEEP: [string, string, string] = ['Your tickets stay here until you remove them. Removing a waiting ticket cancels it.', 'Vos tickets restent ici jusqu’à ce que vous les supprimiez. Supprimer un ticket en attente l’annule.', 'تبقى تذاكرك هنا إلى أن تحذفها بنفسك. حذف تذكرة في الانتظار يلغيها.']
+
+function MyTickets({ list }: { list: Ticket[] }) {
+  const { t, lang } = useI18n()
+  const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
+  const [ask, setAsk] = useState<number | null>(null)
+  const [msg, setMsg] = useState('')
+  const active = list.filter(isActive)
+  const old = list.filter(x => !isActive(x))
+  const del = (n: number) => {
+    if (ask !== n) { setAsk(n); setMsg(''); return }
+    setAsk(null)
+    deleteTicket(n).catch((e: Error) => setMsg(e.message === 'busy' ? DEL_BUSY[li] : FAIL[li]))
+  }
+  const row = (x: Ticket) => (
+    <div key={x.num} className="flex items-stretch gap-2">
+      <a href={'#/citizen/' + x.num} className="flex flex-1 items-center gap-4 rounded-2xl border border-line bg-panel p-5 transition hover:border-green-dark">
+        <span className="text-4xl font-semibold tabular-nums text-gold">#{disp(x)}</span>
+        <span className="flex-1"><span className="block font-medium">{t('s.' + x.service)}</span><span className="block text-sm text-muted">{t('o.' + (x.office ?? DEFAULT_OFFICE))} · {dayOf(x) > todayStr() ? DAY_L.tomorrow[li] : dayOf(x) < todayStr() ? dayOf(x) : DAY_L.today[li]} · <span dir="ltr">{x.slot}</span></span></span>
+        <Badge s={x.status} />
+      </a>
+      <button type="button" onClick={() => del(x.num)} className={cx('rounded-2xl border px-4 text-sm', ask === x.num ? 'border-red-400 text-red-300' : 'border-line text-muted hover:text-ink')}>{ask === x.num ? DEL2[li] : DEL[li]}</button>
+    </div>
+  )
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold">{MY_T[li]} <span className="text-base font-normal text-muted">({active.length}/4)</span></h1>
+      <p className="mt-2 text-sm text-muted">{KEEP[li]}</p>
+      <div className="mt-6 space-y-3">{active.map(row)}</div>
+      {old.length > 0 && <><h2 className="mb-3 mt-8 text-sm text-gold">{HIST[li]}</h2><div className="space-y-3">{old.map(row)}</div></>}
+      {msg && <p className="mt-4 text-sm text-red-300" role="alert">{msg}</p>}
+      {active.length >= 4 ? <p className="mt-6 text-sm text-gold">{MAX_T[li]}</p> : <a href="#/citizen/new" className="mt-6 inline-flex h-12 items-center rounded-xl bg-green-dark px-6 font-medium text-white hover:opacity-90">{t('t.new')}</a>}
+    </div>
+  )
 }
 
 function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string }) {
@@ -50,7 +92,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
   const service = SERVICES.find(x => x.id === svc)
   const at = service?.at ?? 'commune'
-  const noBooking = at === 'online' || at === 'consulate'
+  const noBooking = at !== 'commune' // only communes and districts have a queue in the app
   const nearest = pos ? offices.find(o => o.kind === at && !o.generic)?.id : undefined
   const chosen = OFFICES.find(o => o.id === office && o.kind === at)
   const shown = offices.filter(o => o.kind === at && (!area || o.city === area) && (t('o.' + o.id) + ' ' + o.n.join(' ') + ' ' + t('city.' + o.city)).toLowerCase().includes(oq.trim().toLowerCase()))
@@ -65,12 +107,13 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     }, () => setLoc('denied'), { timeout: 10000, maximumAge: 300000 })
   }
   const st = useStore()
+  const my = myTickets(st).filter(isActive)
   const [dayPick, setDayPick] = useState<'today' | 'tomorrow' | ''>('')
   const todayOpen = slots().some(sl => !isPast(sl) && slotCount(st, sl, office, todayStr()) < CAP)
   const day = dayPick || (todayOpen ? 'today' : 'tomorrow')
   const dayStr = day === 'today' ? todayStr() : tomorrowStr()
   const loads = slots().map(sl => [sl, slotLoad(st, sl, office, dayStr)] as [string, number])
-  const open = (sl: string) => !isPast(sl, dayStr) && slotCount(st, sl, office, dayStr) < CAP
+  const open = (sl: string) => !isPast(sl, dayStr) && slotCount(st, sl, office, dayStr) < CAP && !my.some(x => dayOf(x) === dayStr && x.slot === sl)
   const free = loads.filter(l => open(l[0]))
   const best = free.length ? free.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ''
   const dot = (n: number) => (n < 3 ? 'bg-green' : n < 5 ? 'bg-gold' : 'bg-red-400')
@@ -92,7 +135,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
     if (!/^(\+212|0)[5-7]\d{8}$/.test(f.phone.replace(/[\s.-]/g, ''))) e.phone = t('c.ePhone')
     if (!f.slot) e.slot = t('c.eSlot'); else if (!open(f.slot)) e.slot = SLOT_ERR.full[li]
     setErr(e)
-    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined, dayStr).then(tk => onDone(tk.num)).catch((e: Error) => setErr(['full', 'past', 'limit'].includes(e.message) ? { slot: SLOT_ERR[e.message as 'full' | 'past' | 'limit'][li] } : { submit: FAIL[li] }))
+    if (!Object.keys(e).length) book(svc, f.name.trim(), f.phone.replace(/[\s.-]/g, ''), f.slot, office, prio || undefined, dayStr).then(tk => onDone(tk.num)).catch((e: Error) => setErr(['full', 'past', 'limit', 'conflict'].includes(e.message) ? { slot: SLOT_ERR[e.message as 'full' | 'past' | 'limit' | 'conflict'][li] } : { submit: FAIL[li] }))
   }
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
 
@@ -139,8 +182,9 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
           <h1 className="text-2xl font-semibold">{t('s.' + svc)}</h1>
           {noBooking && (
             <div className="mt-4 rounded-xl border border-green-dark bg-green-tint p-4 text-sm" role="status">
-              <p className="font-medium">{at === 'online' ? AT_MSG.online[li] : AT_MSG.consulate[li]}</p>
+              <p className="font-medium">{at === 'online' ? AT_MSG.online[li] : at === 'consulate' ? AT_MSG.consulate[li] : <>{AT_MSG.elsewhere[li]} <strong>{AT[at][li]}</strong></>}</p>
               {service?.link && <a href={service.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90"><span dir="ltr">{AT_MSG.open[li]} · {host(service.link)}</span></a>}
+              {AT_MAP[at] && <a href={mapsNear(at)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90">{AT_MSG.nearest[li]} · {AT[at][li]}</a>}
             </div>
           )}
           <p className="mt-2 text-muted">{t('c.hint')}</p>
@@ -289,6 +333,7 @@ function Track({ ticket, onNew }: { ticket: Ticket; onNew: () => void }) {
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Btn variant="ghost" onClick={ics}>{t('t.cal')}</Btn>
         {typeof Notification !== 'undefined' && notif === 'default' && <Btn variant="ghost" onClick={() => Notification.requestPermission().then(setNotif)}>{t('t.notify')}</Btn>}
+        <Btn variant="ghost" onClick={() => { location.hash = '#/citizen' }}>{MY_T[li]}</Btn>
         <Btn variant="ghost" onClick={onNew}>{t('t.new')}</Btn>
       </div>
     </div>

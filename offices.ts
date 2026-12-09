@@ -52,37 +52,8 @@ const COMMUNES: Base[] = [
   { id: 'mediouna-commune', city: 'mediouna', lat: 33.45, lng: -7.51, q: 'Commune de Médiouna', n: ['Mediouna Commune Hall', 'Commune de Médiouna', 'جماعة مديونة'] }
 ]
 
-// 2) Local authority (annexe administrative): generated for every area above.
-// Used for residence certificates, passports and electoral registration.
-const AUTHORITY: Office[] = COMMUNES.map(o => ({
-  ...o,
-  id: 'auth-' + o.id,
-  kind: 'caidat' as At,
-  q: 'Annexe administrative ' + o.q.replace(/^(Arrondissement|Commune de|Commune)\s+/, ''),
-  n: [
-    'Local authority, ' + o.n[0].replace(/ (District|Commune Hall|Commune)$/, ''),
-    'Autorité locale, ' + o.n[1].replace(/^(Arrondissement|Commune de) /, ''),
-    'السلطة المحلية، ' + o.n[2].replace(/^(مقاطعة|جماعة) /, '')
-  ] as L3
-}))
-
-// 3) Police, court, NARSA, tax: one entry each (Casablanca only for now).
-// The map button opens a Google Maps search, so no street address is written here.
-// To add more, copy a line and change the city, name and search text.
-const OTHER: Office[] = [
-  { id: 'casa-police-ain-chock', city: 'casablanca', kind: 'police', lat: 33.5409, lng: -7.594, q: 'Centre d’enregistrement des données identitaires Ain Chock Casablanca', n: ['Police ID centre, Ain Chock', 'Centre d’identité, Aïn Chock', 'مركز البطاقة الوطنية، عين الشق'] },
-  { id: 'casa-police-ain-sebaa', city: 'casablanca', kind: 'police', lat: 33.6, lng: -7.545, q: 'Centre d’Enregistrement des Données et Titres Identitaires Aïn Sebaâ Hay Mohammadi Casablanca', n: ['Police ID centre, Ain Sebaa and Hay Mohammadi', 'Centre d’identité, Aïn Sebaâ et Hay Mohammadi', 'مركز البطاقة الوطنية، عين السبع والحي المحمدي'] },
-  { id: 'casa-police-id', city: 'casablanca', kind: 'police', generic: true, lat: 33.57, lng: -7.59, q: 'Centre d’enregistrement des données identitaires CNIE Casablanca', n: ['Other police ID centres, Casablanca (map search)', 'Autres centres d’identité, Casablanca (recherche sur la carte)', 'مراكز أخرى للبطاقة الوطنية، الدار البيضاء (بحث بالخريطة)'] },
-  { id: 'casa-court', city: 'casablanca', kind: 'court', lat: 33.57, lng: -7.59, q: 'Tribunal de première instance Casablanca', n: ['Court of first instance, Casablanca', 'Tribunal de première instance, Casablanca', 'المحكمة الابتدائية، الدار البيضاء'] },
-  { id: 'casa-narsa', city: 'casablanca', kind: 'narsa', lat: 33.57, lng: -7.59, q: 'Agence NARSA Casablanca', n: ['NARSA agency, Casablanca', 'Agence NARSA, Casablanca', 'وكالة NARSA، الدار البيضاء'] },
-  { id: 'casa-tax', city: 'casablanca', kind: 'tax', lat: 33.57, lng: -7.59, q: 'Direction des impôts Casablanca', n: ['Tax office, Casablanca', 'Direction des impôts, Casablanca', 'مديرية الضرائب، الدار البيضاء'] }
-]
-
-export const OFFICES: Office[] = [
-  ...COMMUNES.map(o => ({ ...o, kind: 'commune' as At })),
-  ...AUTHORITY,
-  ...OTHER
-]
+// Only communes and districts are real offices of the app (they are the ones with a queue).
+export const OFFICES: Office[] = COMMUNES.map(o => ({ ...o, kind: 'commune' as At }))
 
 export const mapsUrl = (o: Office) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.q + ' Maroc')}`
 
