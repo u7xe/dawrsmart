@@ -1,0 +1,20 @@
+{
+  "name": "DawrSmart — دورك ذكي",
+  "short_name": "DawrSmart",
+  "description": "Book an administration appointment and follow your queue.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#080E0A",
+  "theme_color": "#080E0A",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
