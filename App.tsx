@@ -8,7 +8,7 @@ import Verify from './Verify'
 import Analytics from './Analytics'
 import Account from './Account'
 import { useUser } from './auth'
-import { isLive } from './store'
+import { isLive, sb } from './store'
 
 const useHash = () => {
   const [h, setH] = useState(location.hash || '#/')
@@ -29,12 +29,26 @@ function WrongSite({ lang }: { lang: string }) {
   return <div className="mx-auto max-w-md px-4 py-16"><Card className="!p-6 text-center"><p className="mb-4">{m}</p><a href={OTHER} className="font-medium text-gold hover:underline" dir="ltr">{OTHER.replace('https://', '')}</a></Card></div>
 }
 
+// The role is asked from the server (dawr_is_clerk), not trusted from the cached profile.
+// While the answer is on its way, the cached role is used only to avoid a flash.
+function useIsClerk(cached: boolean, signedIn: boolean): boolean {
+  const [srv, setSrv] = useState<boolean | null>(null)
+  useEffect(() => {
+    if (!sb || !signedIn) { setSrv(null); return }
+    let alive = true
+    sb.rpc('dawr_is_clerk').then(({ data, error }) => { if (alive) setSrv(error ? false : data === true) })
+    return () => { alive = false }
+  }, [signedIn, cached])
+  return sb && signedIn && srv !== null ? srv : cached
+}
+
 export default function App() {
   const { t, lang } = useI18n()
   const [page, arg] = useHash()
   const user = useUser()
+  const isClerk = useIsClerk(user?.role === 'clerk', !!user)
   // Citizen link: everyone gets in except clerks. Staff link: clerks only.
-  const wrongSite = !!user && (STAFF ? user.role !== 'clerk' : user.role === 'clerk')
+  const wrongSite = !!user && (STAFF ? !isClerk : isClerk)
   const nav = wrongSite ? [] : SITE_NAV
   const redirecting = (STAFF && page === '') || (GUARDED.includes(page) && !SITE_NAV.includes(page))
   useEffect(() => {
