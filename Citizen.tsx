@@ -11,6 +11,7 @@ import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 const WARN_DOCS = ['You are missing {n} document(s). You can still book, but the office may ask you to come back with them.', 'Il vous manque {n} pièce(s). Vous pouvez réserver, mais le bureau peut vous demander de revenir avec.', 'ينقصك {n} وثيقة. يمكنك الحجز، لكن قد يطلب منك المكتب العودة بها.']
 
 const GUIDE_T: [string, string, string] = ['What to do now', 'Que faire maintenant', 'ماذا تفعل الآن']
+const IDARATI_NOTE: [string, string, string] = ['Can’t find your procedure? Search the full official national directory on Idarati.', 'Vous ne trouvez pas votre démarche ? Consultez le répertoire national officiel Idarati.', 'ما لقيتيش المسطرة؟ قلب عليها فالدليل الوطني الرسمي إدارتي.']
 const GUIDE: [string, string, string][] = [
   ['Bring the documents for your service', 'Apportez les pièces de votre service', 'أحضر وثائق الخدمة التي حجزت لها'],
   ['Arrive a few minutes before your time', 'Arrivez quelques minutes avant votre horaire', 'احضر قبل موعدك بدقائق'],
@@ -158,7 +159,8 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
       {step === 0 && (
         <div>
           <h1 className="mb-5 text-2xl font-semibold">{t('c.s1')}</h1>
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-4 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-3 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          <a href="https://www.idarati.ma" target="_blank" rel="noopener noreferrer" className="mb-5 inline-block text-sm text-green hover:underline">{IDARATI_NOTE[li]} ↗</a>
           <div className="no-bar mb-8 flex gap-2 overflow-x-auto">
             {['', ...CATS.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', cat === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('cat.' + c) : t('h.all')}</button>)}
           </div>
@@ -188,7 +190,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             <div className="mt-4 rounded-xl border border-green-dark bg-green-tint p-4 text-sm" role="status">
               <p className="font-medium">{at === 'online' ? AT_MSG.online[li] : at === 'consulate' ? AT_MSG.consulate[li] : <>{AT_MSG.elsewhere[li]} <strong>{AT[at][li]}</strong></>}</p>
               {service?.link && <a href={service.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90"><span dir="ltr">{AT_MSG.open[li]} · {host(service.link)}</span></a>}
-              {AT_MAP[at] && <a href={mapsNear(at)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90">{AT_MSG.nearest[li]} · {AT[at][li]}</a>}
+              {AT_MAP[at] && <><input type="search" value={oq} onChange={e => setOq(e.target.value)} placeholder={t('c.searchOffice')} aria-label={t('c.searchOffice')} className="mt-3 h-10 w-full rounded-lg border border-line bg-raise px-3 text-sm text-ink placeholder:text-muted/60" /><a href={mapsNear(at, oq)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90">{AT_MSG.nearest[li]} · {oq.trim() || AT[at][li]}</a></>}
             </div>
           )}
           <p className="mt-2 text-muted">{t('c.hint')}</p>
