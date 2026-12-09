@@ -1,26 +1,34 @@
-# Supabase database
+# DawrSmart — database setup
 
-Run the SQL in the Supabase SQL Editor, in this order:
+Run these SQL files in Supabase → SQL Editor, in this order:
 
-1. `schema.sql` (repo root): the `queue_state` table (one row `id = 'main'`) with Realtime on.
-2. `auth.sql`: `profiles`, the sign-up trigger on `auth.users`, and `login_email`. (If this file is not in the repo yet, add it: it was run once by hand.)
-3. `migrations/20261209_queue_security.sql`: private ticket data, server functions, clerk-to-office assignment, audit log, and the lock-down of direct writes. Safe to run again.
+1. `schema.sql` — creates the shared queue table and enables Realtime.
+2. `auth.sql` — creates citizen profiles, the sign-up trigger and login lookup function.
+3. `migrations/20261209_queue_security.sql` — stores personal ticket details separately and routes booking and clerk actions through restricted database functions.
 
 ## Give a clerk access to an office
+
+Only do this from a trusted administrator session:
+
 ```sql
 update public.profiles set role = 'clerk' where cnie = 'XX123456';
 insert into public.clerk_offices(user_id, office)
-select id, 'casa-anfa' from public.profiles where cnie = 'XX123456' on conflict do nothing;
+select id, 'casa-anfa' from public.profiles where cnie = 'XX123456'
+on conflict do nothing;
 ```
-The office ids are the ones in `offices.ts`. The person signs out and in again.
 
-## Who did what
+Use an office ID defined in `offices.ts`. The clerk should sign out and back in after the role change.
+
+## Audit log
+
 ```sql
 select at, action, office, ticket_num from public.audit_log order by id desc limit 50;
 ```
 
-## Rules
-- The queue (`queue_state`) is publicly readable and holds no names or phone numbers.
-- Names and phones live in `ticket_private`: readable only by the ticket owner and by clerks of that ticket's office.
-- Nothing can be written directly with the public key: booking, cancelling and clerk actions go through the functions `dawr_book`, `dawr_delete_ticket` and `dawr_clerk_action`.
-- Never put the `service_role` key or the database password in the app or in this repository.
+## Security notes
+
+- The public queue contains queue metadata, not citizen names or phone numbers.
+- Names and phone numbers are stored in `ticket_private`; row-level policies limit reads to the ticket owner and assigned office clerks.
+- Booking, cancellation and clerk actions use database functions. Do not grant clients direct write access to queue or private-ticket tables.
+- Never put the Supabase `service_role` key or database password in frontend code or this repository.
+- Apply the SQL files in order and verify the policies and functions in Supabase before enabling the live app for real users.
