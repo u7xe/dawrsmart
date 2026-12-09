@@ -27,3 +27,13 @@ jobs:
         run: npm run typecheck
       - name: Production build
         run: npm run build
+
+      - name: Package complete source
+        run: zip -r dawrsmart-source.zip . -x ".git/*" "node_modules/*" "dist/*" ".env.local" ".env"
+      - name: Upload complete source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawrsmart-complete-source
+          path: dawrsmart-source.zip
+          if-no-files-found: error
+          retention-days: 30
