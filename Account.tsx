@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useI18n } from './i18n'
 import { Method, login, logout, norm, register, useUser, valid } from './auth'
 import { ALink, Btn, Card, cx } from './ui'
+import { LEGAL_NAV } from './Legal'
 
 type L3 = [string, string, string]
 const GENERIC: L3 = ['Something went wrong. Please try again in a few minutes.', 'Une erreur est survenue. Réessayez dans quelques minutes.', 'وقع خطأ. حاول مرة أخرى بعد دقائق.']
@@ -64,6 +65,7 @@ export default function Account({ required }: { required?: boolean }) {
         <p className="min-h-[1.25rem] text-sm text-red-300" role="alert">{err}</p>
         <Btn className="w-full" disabled={busy} onClick={submit}>{busy ? '…' : t(mode === 'in' ? 'u.signin' : 'u.register')}</Btn>
         <p className="text-xs leading-relaxed text-muted/80">{HINT[li]}</p>
+        <p className="text-xs text-muted"><a href="#/privacy" className="text-green hover:underline">{LEGAL_NAV.privacy[li]}</a> · <a href="#/terms" className="text-green hover:underline">{LEGAL_NAV.terms[li]}</a></p>
       </div>
     </div>
   )

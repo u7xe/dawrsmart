@@ -7,6 +7,7 @@ import Clerk from './Clerk'
 import Verify from './Verify'
 import Analytics from './Analytics'
 import Account from './Account'
+import Legal, { LEGAL_NAV } from './Legal'
 import { useUser } from './auth'
 import { isLive, sb } from './store'
 
@@ -69,10 +70,14 @@ export default function App() {
       </header>
       <main className="flex-1">
         <div key={page} className="rise">
-        {redirecting ? null : wrongSite && page !== 'account' ? <WrongSite lang={lang} /> : !user && page !== '' && page !== 'account' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'tickets' ? <Tickets /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : <Landing />}
+        {redirecting ? null : wrongSite && page !== 'account' ? <WrongSite lang={lang} /> : !user && page !== '' && page !== 'account' && page !== 'privacy' && page !== 'terms' ? <Account required /> : page === 'citizen' ? <Citizen id={arg} /> : page === 'tickets' ? <Tickets /> : page === 'clerk' ? <Clerk /> : page === 'verify' ? <Verify /> : page === 'analytics' ? <Analytics /> : page === 'account' ? <Account /> : page === 'privacy' ? <Legal kind="privacy" /> : page === 'terms' ? <Legal kind="terms" /> : <Landing />}
         </div>
       </main>
-      {!isLive && <footer className="border-t border-line py-6 text-center text-xs text-muted">{t('foot')}</footer>}
+      <footer className="border-t border-line px-5 py-6 text-center text-xs text-muted">
+        <div>{LEGAL_NAV.note[lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0]}</div>
+        <div className="mt-2 flex justify-center gap-4"><a href="#/privacy" className="hover:text-ink">{LEGAL_NAV.privacy[lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0]}</a><a href="#/terms" className="hover:text-ink">{LEGAL_NAV.terms[lang === 'ar' ? 2 : lang === 'fr' ? 1 : 0]}</a></div>
+        {!isLive && <div className="mt-2">{t('foot')}</div>}
+      </footer>
     </div>
   )
 }
