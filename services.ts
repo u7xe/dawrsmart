@@ -28,7 +28,18 @@ export const AT: Record<At, L3> = {
   narsa: ['NARSA agency', 'Agence NARSA', 'وكالة NARSA'],
   tax: ['Tax office', 'Direction des impôts', 'مديرية الضرائب'],
   online: ['Online platform', 'Plateforme en ligne', 'منصة إلكترونية'],
-  consulate: ['Consulate or visa centre of the destination country', 'Consulat ou centre de visa du pays de destination', 'قنصلية أو مركز التأشيرة للبلد المقصود']
+  consulate: ['Consulate or visa centre of the destination country', 'Consulat ou centre de visa du pays de destination', 'قنصلية أو مركز التأشيرة للبلد المقصود'],
+  health: ['Health centre / CNSS / health authority', 'Centre de santé / CNSS / organisme de santé', 'المركز الصحي أو CNSS أو إدارة الصحة'],
+  social: ['Social protection administration', 'Administration de la protection sociale', 'إدارة الحماية الاجتماعية'],
+  education: ['Education authority / school / university', 'Académie / établissement scolaire ou universitaire', 'الأكاديمية أو المؤسسة التعليمية أو الجامعية'],
+  employment: ['Employment agency / labour authority', 'Agence pour l’emploi / inspection du travail', 'وكالة التشغيل أو مفتشية الشغل'],
+  land: ['Land registry / cadastral service', 'Conservation foncière / cadastre', 'المحافظة العقارية أو مصلحة المسح العقاري'],
+  urban: ['Commune / urban agency / local authority', 'Commune / agence urbaine / autorité locale', 'الجماعة أو الوكالة الحضرية أو السلطة المحلية'],
+  business: ['Business creation and registration authority', 'Organisme de création et d’immatriculation des entreprises', 'إدارة إنشاء وتسجيل المقاولات'],
+  transport: ['Transport administration / NARSA', 'Administration des transports / NARSA', 'إدارة النقل أو نارسا'],
+  justice: ['Court / Ministry of Justice', 'Tribunal / ministère de la Justice', 'المحكمة أو وزارة العدل'],
+  customs: ['Customs administration (ADII)', 'Administration des douanes (ADII)', 'إدارة الجمارك والضرائب غير المباشرة'],
+  public: ['Relevant public administration', 'Administration publique compétente', 'الإدارة العمومية المختصة']
 }
 
 export const AT_MSG = {
@@ -54,7 +65,7 @@ export const AT_MAP: Record<At, string> = {
   narsa: 'Agence NARSA',
   tax: 'Direction des impôts'
 }
-export const mapsNear = (at: At) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(AT_MAP[at] + ' Maroc')}`
+export const mapsNear = (at: At, place = '') => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([AT_MAP[at], place, 'Maroc'].filter(Boolean).join(' '))}`
 
 export const DOCS: Record<string, L3> = {
   cnie: ['National ID card (CNIE)', 'CNIE', 'البطاقة الوطنية'],
@@ -119,7 +130,7 @@ export const SERVICES: Service[] = [
   { id: 'carGrise', avg: 9, cat: 'vehicle', at: 'narsa', docs: ['cnie', 'carGrise', 'sale', 'carIns'], n: ['Vehicle registration transfer', 'Changement de carte grise', 'تحويل البطاقة الرمادية'] },
   { id: 'autoent', avg: 8, cat: 'biz', at: 'online', link: 'https://www.ae.gov.ma', docs: ['cnie', 'bill', 'photos'], n: ['Auto-entrepreneur card', 'Carte d’auto-entrepreneur', 'بطاقة المقاول الذاتي'] },
   { id: 'tax', avg: 6, cat: 'biz', at: 'tax', docs: ['taxId', 'request'], n: ['Tax certificate', 'Attestation fiscale', 'الشهادة الجبائية'] },
-  { id: 'family-record', avg: 8, cat: 'civil', at: 'commune', docs: ['cnie', 'family'], n: ['Family record book / family status documents', 'Livret de famille / documents familiaux', 'دفتر الحالة المدنية والوثائق العائلية'], link: 'https://www.watiqa.ma' },
+  { id: 'family-record', avg: 8, cat: 'civil', at: 'public', docs: ['cnie', 'family'], n: ['Family record book / family status documents', 'Livret de famille / documents familiaux', 'دفتر الحالة المدنية والوثائق العائلية'], link: 'https://www.watiqa.ma' },
   { id: 'life-certificate', avg: 5, cat: 'civil', at: 'caidat', docs: ['cnie', 'family'], n: ['Certificate of life', 'Certificat de vie', 'شهادة الحياة'], link: 'https://www.idarati.ma' },
   { id: 'nationality', avg: 8, cat: 'justice', at: 'justice', docs: ['cnie', 'birthExt'], n: ['Certificate of Moroccan nationality', 'Certificat de nationalité marocaine', 'شهادة الجنسية المغربية'], link: 'https://www.mahakim.ma' },
   { id: 'court-case', avg: 5, cat: 'justice', at: 'justice', docs: ['caseNumber', 'cnie'], n: ['Court case tracking', 'Suivi des dossiers judiciaires', 'تتبع الملفات القضائية'], link: 'https://www.mahakim.ma' },
