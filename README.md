@@ -25,6 +25,10 @@ Use an office ID defined in `offices.ts`. The clerk should sign out and back in 
 select at, action, office, ticket_num from public.audit_log order by id desc limit 50;
 ```
 
+## Supabase Auth setting
+
+The app creates an internal Auth email from the CNIE (`<cnie>@dawrsmart.example.com`). In Supabase Auth, disable email confirmation for this pilot flow; otherwise sign-up will wait for a confirmation message sent to this synthetic address. Use a real email/phone only as the contact stored in the profile.
+
 ## Security notes
 
 - The public queue contains queue metadata, not citizen names or phone numbers.
