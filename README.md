@@ -6,6 +6,11 @@ DawrSmart is an independent pilot for digital administration queues in Morocco. 
 
 ## Features
 
+- Expanded Moroccan public-service directory covering identity, civil status, social protection, education, employment, justice, land, urban permits, business, transport, customs and citizen complaints (46 catalogued entries).
+- Link to the official Idarati national procedure directory for procedures not yet listed in DawrSmart. The Ministry reports more than 2,700 procedures there; DawrSmart is a curated guide, not a complete copy of that catalogue.
+- Search services in Arabic, French and Darija aliases; when a local office is not listed, open a map search using the entered locality.
+- Document lists are indicative preparation checklists, not exhaustive official requirements. Citizens must confirm exact requirements, eligibility, fees and processing location with the linked official portal or competent administration.
+
 - Citizen booking flow with office, service, day and time selection.
 - Ticket QR code and queue status.
 - Clerk workspace for next, skip, recall, requeue and file status.
@@ -63,7 +68,7 @@ The current pilot derives an internal Supabase Auth email from the CNIE. This is
 
 ## PWA and offline behavior
 
-The app includes an installable web-app manifest and a service worker that caches the application shell/static assets. This does **not** provide background push notifications or offline booking. Queue updates and bookings still require a network connection.
+The local office dataset is currently a pilot subset, not a nationwide verified directory. Map search is a fallback and does not mean that an office has integrated DawrSmart live queue booking. The app includes an installable web-app manifest and a service worker that caches the application shell/static assets. This does **not** provide background push notifications or offline booking. Queue updates and bookings still require a network connection.
 
 ## Privacy and security
 
