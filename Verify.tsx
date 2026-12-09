@@ -3,6 +3,8 @@ import { SERVICES, useI18n } from './i18n'
 import { Btn, Card, cx } from './ui'
 
 interface Result { conf: number; words: number; text: string; checks: [string, boolean][] }
+const SERVICE_LABEL: [string, string, string] = ['Service', 'Service', 'الخدمة']
+const DOCS_LABEL: [string, string, string] = ['Required documents', 'Documents requis', 'الوثائق المطلوبة']
 const CHECKLIST_NOTE: [string, string, string] = [
   'Checklist for the selected service. OCR cannot confirm that every required document is present.',
   'Liste des pièces pour le service choisi. L’OCR ne peut pas confirmer que toutes les pièces requises sont présentes.',
@@ -45,8 +47,8 @@ export default function Verify() {
   const pick = (f?: File) => {
     if (!f) return
     setRes(null)
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { setErr('type'); return }
-    if (f.size > 10 * 1024 * 1024) { setErr('size'); return }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) { setFile(null); setUrl(''); setErr('type'); return }
+    if (f.size > 10 * 1024 * 1024) { setFile(null); setUrl(''); setErr('size'); return }
     setErr('')
     setFile(f)
     setUrl(URL.createObjectURL(f))
@@ -85,12 +87,12 @@ export default function Verify() {
 
       <Card className="mt-6">
         <label className="block text-sm text-muted">
-          {t('v.title')} · {t('c.service')}
+          {SERVICE_LABEL[li]}
           <select value={service} onChange={e => setService(e.target.value)} className="mt-2 h-11 w-full rounded-xl border border-line bg-raise px-3 text-ink">
             {SERVICES.map(x => <option key={x.id} value={x.id}>{t('s.' + x.id)}</option>)}
           </select>
         </label>
-        <h2 className="mt-5 text-sm font-medium">{t('c.docs')}</h2>
+        <h2 className="mt-5 text-sm font-medium">{DOCS_LABEL[li]}</h2>
         <ul className="mt-3 grid gap-2 sm:grid-cols-2">
           {selected.docs.map(doc => <li key={doc} className="flex items-start gap-2 text-sm text-muted"><span className="text-gold">•</span><span>{t('doc.' + doc)}</span></li>)}
         </ul>
