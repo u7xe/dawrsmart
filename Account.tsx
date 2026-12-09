@@ -6,6 +6,7 @@ import { LEGAL_NAV } from './Legal'
 
 type L3 = [string, string, string]
 const GENERIC: L3 = ['Something went wrong. Please try again in a few minutes.', 'Une erreur est survenue. Réessayez dans quelques minutes.', 'وقع خطأ. حاول مرة أخرى بعد دقائق.']
+const PASS_RULE: L3 = ['Use at least 8 characters with a lowercase letter, an uppercase letter and a digit.', 'Utilisez au moins 8 caractères avec une minuscule, une majuscule et un chiffre.', 'استعمل 8 أحرف على الأقل، مع حرف صغير وحرف كبير ورقم.']
 const HINT: L3 = [
   'Your account is stored securely. Your password is never visible to anyone. Your name and phone number are visible only to you and to the staff of the office you book with.',
   'Votre compte est stocké de façon sécurisée. Personne ne peut voir votre mot de passe. Votre nom et votre téléphone ne sont visibles que par vous et par le personnel du bureau où vous réservez.',
@@ -29,6 +30,7 @@ export default function Account({ required }: { required?: boolean }) {
     if (mode === 'up' && !valid('cnie', norm('cnie', f.cnie))) return setErr(t('u.eCnie'))
     if (!valid(m, norm(m, f.id))) return setErr(t('u.eId'))
     if (f.pw.length < 8) return setErr(t('u.pass8'))
+    if (mode === 'up' && !(/[a-z]/.test(f.pw) && /[A-Z]/.test(f.pw) && /\d/.test(f.pw))) return setErr(PASS_RULE[li])
     setBusy(true)
     const r = mode === 'up' ? await register(f.name.trim(), f.cnie, m, f.id, f.pw) : await login(m, f.id, f.pw)
     setBusy(false)
