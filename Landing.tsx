@@ -54,13 +54,6 @@ export default function Landing() {
       </nav>
       <section className="rise mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 md:grid-cols-2 md:py-24">
         <div>
-          <div className="mb-5 flex justify-center" aria-hidden="true">
-            <svg width="56" height="56" viewBox="0 0 32 32">
-              <rect width="32" height="32" rx="9" fill="#132019" stroke="#1E2C23" />
-              <path d="M9 22V10h6a6 6 0 010 12H9z" fill="none" stroke="#2BAA66" strokeWidth="2.2" />
-              <circle cx="23" cy="9.5" r="2.5" fill="#C8A35B" />
-            </svg>
-          </div>
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold-tint px-4 py-1.5 text-sm text-gold"><span className="h-2 w-2 animate-pulse rounded-full bg-gold" />{t('h.badge')}</div>
           <h1 className="shine text-4xl font-semibold leading-[1.15] tracking-tight md:text-6xl">{t('hero.title')}</h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">{WHAT[li]}</p>
