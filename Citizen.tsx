@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
 import { CAP, DEFAULT_OFFICE, FAIL, SLOT_ERR, dayOf, deleteTicket, disp, isActive, isPast, myTickets, slotCount, todayStr, tomorrowStr, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
-import { AT, AT_MAP, AT_MSG, CATS, KW, mapsNear } from './services'
+import { AT, AT_MAP, AT_MSG, CATS, KW, mapsNear, normalizeSearch } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
 import { CROWD, CROWD_STYLE, DOC_LINK, FEES, FILE, HEAD, LABEL, LATE, LINKS, MORE, NOTES, PRE, PRIO, WHERE } from './info'
@@ -11,6 +11,7 @@ import { Badge, Btn, Card, QR, Stat, cx } from './ui'
 const WARN_DOCS = ['You are missing {n} document(s). You can still book, but the office may ask you to come back with them.', 'Il vous manque {n} pièce(s). Vous pouvez réserver, mais le bureau peut vous demander de revenir avec.', 'ينقصك {n} وثيقة. يمكنك الحجز، لكن قد يطلب منك المكتب العودة بها.']
 
 const GUIDE_T: [string, string, string] = ['What to do now', 'Que faire maintenant', 'ماذا تفعل الآن']
+const IDARATI_NOTE: [string, string, string] = ['Can’t find your procedure? Search the full official national directory on Idarati.', 'Vous ne trouvez pas votre démarche ? Consultez le répertoire national officiel Idarati.', 'ما لقيتيش المسطرة؟ قلب عليها فالدليل الوطني الرسمي إدارتي.']
 const GUIDE: [string, string, string][] = [
   ['Bring the documents for your service', 'Apportez les pièces de votre service', 'أحضر وثائق الخدمة التي حجزت لها'],
   ['Arrive a few minutes before your time', 'Arrivez quelques minutes avant votre horaire', 'احضر قبل موعدك بدقائق'],
@@ -121,7 +122,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const free = loads.filter(l => open(l[0]))
   const best = free.length ? free.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ''
   const dot = (n: number) => (n < 10 ? 'bg-green' : n < 20 ? 'bg-gold' : 'bg-red-400')
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = normalizeSearch(q).split(/\s+/).filter(Boolean)
   const [ticked, setTicked] = useState<number[]>([])
   const user = useUser()
   const [f, setF] = useState({ name: user?.name ?? '', phone: '', slot: '' })
@@ -158,19 +159,20 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
       {step === 0 && (
         <div>
           <h1 className="mb-5 text-2xl font-semibold">{t('c.s1')}</h1>
-          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-4 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          <input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder={t('c.search')} aria-label={t('c.search')} className="mb-3 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60" />
+          <a href="https://www.idarati.ma" target="_blank" rel="noopener noreferrer" className="mb-5 inline-block text-sm text-green hover:underline">{IDARATI_NOTE[li]} ↗</a>
           <div className="no-bar mb-8 flex gap-2 overflow-x-auto">
             {['', ...CATS.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', cat === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('cat.' + c) : t('h.all')}</button>)}
           </div>
           {CATS.filter(c => !cat || c.id === cat).map(c => {
-            const list = SERVICES.filter(s => s.cat === c.id && words.every(w => (t('s.' + s.id) + ' ' + (KW[s.id] ?? '')).toLowerCase().includes(w)))
+            const list = SERVICES.filter(s => s.cat === c.id && words.every(w => normalizeSearch(t('s.' + s.id) + ' ' + (KW[s.id] ?? '')).includes(w)))
             return list.length ? (
               <section key={c.id} className="mb-8">
                 <h2 className="mb-3 text-sm text-gold">{t('cat.' + c.id)}</h2>
                 <div className="stagger grid gap-3 sm:grid-cols-2">
                   {list.map(s => (
                     <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setOffice(''); setArea(''); setOq(''); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition duration-200 hover:-translate-y-1 hover:border-green-dark hover:bg-raise hover:shadow-lg hover:shadow-green/10">
-                      <span><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span></span>
+                      <span><span className="block font-medium">{t('s.' + s.id)}</span>{s.avg > 0 && <span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span>}</span>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cx('text-gold', lang === 'ar' && 'rotate-180')}><path d="M9 6l6 6-6 6" /></svg>
                     </button>
                   ))}
@@ -188,7 +190,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             <div className="mt-4 rounded-xl border border-green-dark bg-green-tint p-4 text-sm" role="status">
               <p className="font-medium">{at === 'online' ? AT_MSG.online[li] : at === 'consulate' ? AT_MSG.consulate[li] : <>{AT_MSG.elsewhere[li]} <strong>{AT[at][li]}</strong></>}</p>
               {service?.link && <a href={service.link} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90"><span dir="ltr">{AT_MSG.open[li]} · {host(service.link)}</span></a>}
-              {AT_MAP[at] && <a href={mapsNear(at)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90">{AT_MSG.nearest[li]} · {AT[at][li]}</a>}
+              {AT_MAP[at] && <><input type="search" value={oq} onChange={e => setOq(e.target.value)} placeholder={t('c.searchOffice')} aria-label={t('c.searchOffice')} className="mt-3 h-10 w-full rounded-lg border border-line bg-raise px-3 text-sm text-ink placeholder:text-muted/60" /><a href={mapsNear(at, oq)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block rounded-xl bg-green-dark px-4 py-2 font-medium text-white hover:opacity-90">{AT_MSG.nearest[li]} · {oq.trim() || AT[at][li]}</a></>}
             </div>
           )}
           <p className="mt-2 text-muted">{t('c.hint')}</p>
@@ -198,6 +200,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             {NOTES[svc] && <p className="mt-2 leading-relaxed">{NOTES[svc][li]}</p>}
             {PRE[svc] && <a href={PRE[svc]} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-green hover:underline">{LINKS.preApply[li]} · <span dir="ltr">{host(PRE[svc])}</span></a>}
           </div>
+          {docs.length === 0 && <div className="mb-5 rounded-xl border border-line bg-panel p-4 text-sm text-muted">{lang === 'ar' ? 'ما عندناش لائحة وثائق مؤكدة لهاد المسطرة. راجع المصدر الرسمي قبل ما توجد الملف.' : lang === 'en' ? 'We do not have a verified document checklist for this procedure yet. Check the official source before preparing your file.' : 'Nous ne disposons pas encore d’une liste de pièces vérifiée pour cette démarche. Consultez la source officielle avant de préparer votre dossier.'}</div>}
           <ul className="stagger space-y-2">
             {docs.map((d, i) => (
               <li key={i}>
@@ -233,7 +236,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             {['', ...CITIES.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={area === c} onClick={() => setArea(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', area === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('city.' + c) : LABEL.all[li]}</button>)}
           </div>
           <div className="mt-4 max-h-[26rem] space-y-2 overflow-y-auto pe-1">
-            {shown.length === 0 && <p className="rounded-xl border border-line bg-panel p-4 text-sm text-muted">{AT_MSG.noOffice[li]}</p>}
+            {shown.length === 0 && <div className="rounded-xl border border-line bg-panel p-4 text-sm text-muted"><p>{AT_MSG.noOffice[li]}</p><a href={mapsNear(at, oq)} target="_blank" rel="noopener noreferrer" className="mt-3 inline-block text-green hover:underline">{AT_MSG.nearest[li]} · {oq.trim() || AT[at][li]}</a></div>}
             {shown.map(o => (
               <label key={o.id} className={cx('flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors', office === o.id ? 'border-green-dark bg-green-tint' : 'border-line bg-panel')}>
                 <input type="radio" name="office" className="mt-1 h-5 w-5 accent-[#2BAA66]" checked={office === o.id} onChange={() => setOffice(o.id)} />

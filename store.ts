@@ -105,17 +105,12 @@ export const useStore = () => useSyncExternalStore(subscribe, snapshot)
 // If saving really fails, it throws, so nobody is told "booked" when nothing was saved.
 export const FAIL: [string, string, string] = ['Could not save. Please try again.', 'Échec de l’enregistrement. Réessayez.', 'تعذّر الحفظ. حاول مرة أخرى.']
 async function mutate(fn: (s: State) => void): Promise<void> {
-  if (!sb) { const s = clone(snapshot()); fn(s); save(s); return }
-  for (let i = 0; i < 6; i++) {
-    const { data, error } = await sb.from('queue_state').select('data,version').eq('id', 'main').single()
-    if (error || !data) throw new Error('read failed')
-    const s = clone(data.data as State); fn(s)
-    // Only clerks can write: the server checks the role (dawr_clerk_write).
-    const { data: ok, error: e2 } = await sb.rpc('dawr_clerk_write', { p_data: s, p_version: data.version })
-    if (e2) throw new Error('write failed')
-    if (ok === true) { cache = withPriv(s); emit(); return }
-  }
-  throw new Error('too many conflicts')
+  // The live database is writable only through the restricted booking/clerk RPCs below.
+  // Never fall back to the removed legacy whole-queue write RPC.
+  if (sb) throw new Error('Use a server-authorized queue action.')
+  const s = clone(snapshot())
+  fn(s)
+  save(s)
 }
 
 // One independent queue per office. Pass the office id to get that office's queue;
@@ -148,23 +143,27 @@ const act = async (action: string, office: string, extra: Record<string, unknown
   if (error) throw new Error(error.message)
   await pull()
 }
-export const nextCitizen = (office?: string): Promise<void> => sb && office ? act('next', office) : mutate(s => {
+const requiredOffice = (office?: string) => {
+  if (!office) throw new Error('office_required')
+  return office
+}
+export const nextCitizen = (office?: string): Promise<void> => sb ? act('next', requiredOffice(office)) : mutate(s => {
   const c = serving(s, office); if (c) c.status = 'done'
   const n = waiting(s, office)[0]; if (n) { n.status = 'serving'; n.recalls = 0 }
 })
-export const skipCurrent = (office?: string): Promise<void> => sb && office ? act('skip', office) : mutate(s => { const c = serving(s, office); if (c) c.status = 'skipped' })
-export const recall = (office?: string): Promise<void> => sb && office ? act('recall', office) : mutate(s => {
+export const skipCurrent = (office?: string): Promise<void> => sb ? act('skip', requiredOffice(office)) : mutate(s => { const c = serving(s, office); if (c) c.status = 'skipped' })
+export const recall = (office?: string): Promise<void> => sb ? act('recall', requiredOffice(office)) : mutate(s => {
   const c = serving(s, office)
   if (c) c.recalls++
   else { const k = skipped(s, office).pop(); if (k) { k.status = 'serving'; k.recalls = 1 } }
 })
-export const requeue = (num: number, office?: string): Promise<void> => sb && office ? act('requeue', office, { p_num: num }) : mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.status = 'waiting' })
+export const requeue = (num: number, office?: string): Promise<void> => sb ? act('requeue', requiredOffice(office), { p_num: num }) : mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.status = 'waiting' })
 export const setCrowd = (office: string, c: Crowd | ''): Promise<void> => sb ? act('crowd', office, { p_value: c }) : mutate(s => {
   const all = { ...(s.crowd ?? {}) }
   if (c) all[office] = c; else delete all[office]
   s.crowd = all
 })
-export const setFile = (num: number, f: FileState | '', office?: string): Promise<void> => sb && office ? act('file', office, { p_num: num, p_value: f }) : mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.file = f || undefined })
+export const setFile = (num: number, f: FileState | '', office?: string): Promise<void> => sb ? act('file', requiredOffice(office), { p_num: num, p_value: f }) : mutate(s => { const t = s.tickets.find(x => x.num === num); if (t) t.file = f || undefined })
 // Remove a ticket from "my tickets". A waiting ticket is cancelled (its slot is freed); a ticket being served cannot be removed.
 export async function deleteTicket(num: number): Promise<void> {
   if (sb) {

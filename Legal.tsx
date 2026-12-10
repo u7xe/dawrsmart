@@ -5,7 +5,7 @@ type L3 = [string, string, string] // [English, Français, العربية]
 type Sec = [L3, L3] // [heading, text]
 
 // Contact address for data requests. Leave empty until a real address exists: the line is hidden when empty.
-const CONTACT = ''
+const CONTACT = (import.meta.env.VITE_DATA_CONTACT_EMAIL as string | undefined)?.trim() ?? ''
 
 export const LEGAL_NAV: Record<'privacy' | 'terms' | 'note', L3> = {
   privacy: ['Privacy policy', 'Politique de confidentialité', 'سياسة الخصوصية'],

@@ -34,7 +34,7 @@ const T: Record<string, [string, string, string]> = {
   'v.c.text': ['Enough text detected', 'Texte suffisant détecté', 'تم اكتشاف نص كافٍ'], 'v.c.date': ['A date was found', 'Une date a été trouvée', 'تم العثور على تاريخ'], 'v.c.id': ['An ID-like number was found', 'Un numéro d’identité a été trouvé', 'تم العثور على رقم هوية'], 'v.c.name': ['A name-like line was found', 'Une ligne de nom a été trouvée', 'تم العثور على سطر اسم'],
   'v.text': ['Extracted text', 'Texte extrait', 'النص المستخرج'], 'v.err': ['Could not read this image. Try another file.', 'Lecture impossible. Essayez un autre fichier.', 'تعذرت قراءة الصورة. جرّب ملفاً آخر.'], 'v.first': ['OCR language data downloads on first use and needs an internet connection.', 'Les données de langue OCR se téléchargent à la première utilisation (connexion requise).', 'تُحمَّل بيانات اللغة عند أول استخدام وتتطلب اتصالاً بالإنترنت.'],
   'v.disc': ['This is a basic legibility check only. DawrSmart does not authenticate or validate official documents.', 'Il s’agit d’un simple contrôle de lisibilité. DawrSmart n’authentifie ni ne valide les documents officiels.', 'هذا فحص أساسي للوضوح فقط. لا تقوم دورك ذكي بالتحقق من صحة الوثائق الرسمية أو اعتمادها.'],
-  'a.title': ['Analytics', 'Statistiques', 'الإحصائيات'], 'a.demo': ['Demo data — not real figures', 'Données de démonstration — chiffres fictifs', 'بيانات تجريبية — أرقام غير حقيقية'], 'a.vol': ['Visits per hour (typical day)', 'Visites par heure (jour type)', 'الزيارات في الساعة (يوم عادي)'], 'a.wait': ['Average wait by service (min)', 'Attente moyenne par service (min)', 'متوسط الانتظار حسب الخدمة (د)'],
+  'a.title': ['Analytics', 'Statistiques', 'الإحصائيات'], 'a.demo': ['Demo data — not real figures', 'Données de démonstration — chiffres fictifs', 'بيانات تجريبية — أرقام غير حقيقية'], 'a.vol': ['Bookings by appointment hour', 'Réservations par heure de rendez-vous', 'الحجوزات حسب ساعة الموعد'], 'a.wait': ['Average wait by service (min)', 'Attente moyenne par service (min)', 'متوسط الانتظار حسب الخدمة (د)'],
   'a.today': ['Today, live', 'Aujourd’hui, en direct', 'اليوم، مباشر'], 'a.booked': ['Booked', 'Réservés', 'محجوزة'], 'a.noshow': ['No-show rate', 'Taux d’absence', 'نسبة الغياب'], 'a.saved': ['Hours saved this week', 'Heures économisées cette semaine', 'ساعات موفَّرة هذا الأسبوع'],
   'foot': ['Demo mode — data stays in this browser.', 'Mode démo — les données restent dans ce navigateur.', 'وضع العرض — تبقى البيانات في هذا المتصفح.'],
 }
@@ -42,7 +42,7 @@ const T: Record<string, [string, string, string]> = {
 for (const c of CATS) T['cat.' + c.id] = c.n
 for (const s of SERVICES) T['s.' + s.id] = s.n
 for (const k in DOCS) T['doc.' + k] = DOCS[k]
-T['c.note'] = ['Requirements can vary by office. Confirm with your local administration.', 'Les pièces exigées peuvent varier selon le bureau. Confirmez auprès de votre administration.', 'قد تختلف الوثائق المطلوبة حسب المكتب. تأكد لدى إدارتك المحلية.']
+T['c.note'] = ['Preparation checklist only — it may be incomplete or vary by office. Confirm the exact required documents on the linked official portal or with the local administration before travelling.', 'Liste indicative — elle peut être incomplète ou varier selon le bureau. Confirmez les pièces exactes sur le portail officiel lié ou auprès de l’administration locale avant de vous déplacer.', 'هذه لائحة استرشادية وقد تكون غير مكتملة أو تختلف حسب المكتب. تأكد من الوثائق الدقيقة عبر البوابة الرسمية المرتبطة أو لدى الإدارة المحلية قبل التنقل.']
 T['c.best'] = ['Pick the quietest slot ({n})', 'Choisir le créneau le plus calme ({n})', 'اختر أهدأ موعد ({n})']
 T['c.legend'] = ['Green is quiet, gold is busy, red is very busy.', 'Vert : calme, doré : chargé, rouge : très chargé.', 'الأخضر هادئ، الذهبي مزدحم، الأحمر مزدحم جداً.']
 T['t.notify'] = ['Notify me when it’s close', 'Me prévenir quand c’est bientôt', 'نبّهني عندما يقترب دوري']
@@ -76,9 +76,9 @@ T['u.hello'] = ['Hello', 'Bonjour', 'مرحباً']
 T['u.out'] = ['Sign out', 'Se déconnecter', 'تسجيل الخروج']
 T['u.hint'] = ['Your identifier is kept only as a one-way hash and your password is salted, both on this device.', 'Votre identifiant n’est conservé que sous forme de hash et votre mot de passe est salé, sur cet appareil.', 'يُحفظ معرّفك كبصمة لا رجعة فيها وكلمة السر مملّحة، على هذا الجهاز فقط.']
 T['c.searchOffice'] = ['Search your district', 'Rechercher votre arrondissement', 'قلب على المقاطعة ديالك']
-T['h.badge'] = ['Now covering all of Casablanca', 'Tout Casablanca est disponible', 'الدار البيضاء كاملة متوفرة']
+T['h.badge'] = ['Morocco-wide service directory · local offices expanding', 'Annuaire national des services · bureaux locaux en cours d’ajout', 'دليل خدمات وطني · إضافة المكاتب المحلية مستمرة']
 T['h.services'] = ['Services', 'Services', 'الخدمات']
-T['h.offices'] = ['Offices', 'Bureaux', 'المكاتب']
+T['h.offices'] = ['Listed local offices', 'Bureaux locaux répertoriés', 'المكاتب المحلية المدرجة']
 T['h.langs'] = ['Languages', 'Langues', 'اللغات']
 T['h.how'] = ['How it works', 'Comment ça marche', 'كيفاش كيخدم']
 T['h.end'] = ['Ready to skip the long wait?', 'Prêt à éviter la longue attente ?', 'واجد باش تهنى من الانتظار الطويل؟']

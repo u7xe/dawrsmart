@@ -62,6 +62,9 @@ begin
      or (p_kind is not null and p_kind not in ('elderly','pregnant','disabled')) then
     raise exception 'invalid';
   end if;
+  if not (p_office = any (array['casa-anfa','casa-maarif','casa-sidi-belyout','casa-ain-chock','casa-ain-sebaa','casa-hay-mohammadi','casa-roches-noires','casa-hay-hassani','casa-ben-msick','casa-sbata','casa-sidi-bernoussi','casa-sidi-moumen','casa-al-fida','casa-mers-sultan','casa-moulay-rachid','casa-sidi-othmane','mechouar','mohammedia-ville','ain-harrouda','bni-yakhlef','ech-challalate','sidi-moussa-ben-ali','sidi-moussa-majdoub','bouskoura','dar-bouazza','nouaceur-ville','oulad-azzouz','oulad-salah','tit-mellil','lahraouyine','majjatia','sidi-hajjaj','mediouna-commune']::text[])) then raise exception 'invalid office'; end if;
+  if p_service not in ('birth','marriage','death','legal','copy') then raise exception 'invalid service'; end if;
+  if p_slot not in ('09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30') then raise exception 'invalid slot'; end if;
   if p_day = today and p_slot::time <= nz::time then raise exception 'past'; end if;
   select data, version into s, v from public.queue_state where id = 'main' for update;
   arr := coalesce(s->'tickets', '[]'::jsonb);
@@ -134,8 +137,13 @@ begin
   s := coalesce(s, '{}'::jsonb);
   arr := coalesce(s->'tickets', '[]'::jsonb);
 
+  if p_action in ('requeue','file') and p_num is null then raise exception 'invalid'; end if;
   if p_action in ('requeue','file') and not exists (
-    select 1 from jsonb_array_elements(arr) e2 where (e2->>'num')::int = p_num and coalesce(e2->>'office','mediouna-commune') = p_office) then
+    select 1 from jsonb_array_elements(arr) e2
+    where (e2->>'num')::int = p_num
+      and coalesce(e2->>'office','mediouna-commune') = p_office
+      and public.dawr_day(e2) = today
+      and (p_action <> 'requeue' or e2->>'status' = 'skipped')) then
     raise exception 'forbidden';
   end if;
 
@@ -152,14 +160,22 @@ begin
     for e in select t.value from jsonb_array_elements(arr) with ordinality as t(value, i) order by t.i loop
       x := e; tnum := (e->>'num')::int;
       if p_action = 'next' then
-        if tnum = cur then x := jsonb_set(x, '{status}', '"done"');
-        elsif tnum = nxt then x := jsonb_set(jsonb_set(x, '{status}', '"serving"'), '{recalls}', '0');
+        if coalesce(e->>'office','mediouna-commune') = p_office and public.dawr_day(e) = today and e->>'status' = 'serving' then
+          x := jsonb_set(x, '{status}', '"done"');
+        elsif tnum = nxt then
+          x := jsonb_set(jsonb_set(x, '{status}', '"serving"'), '{recalls}', '0');
         end if;
       elsif p_action = 'skip' then
-        if tnum = cur then x := jsonb_set(x, '{status}', '"skipped"'); end if;
+        if tnum = cur then x := jsonb_set(x, '{status}', '"skipped"');
+        elsif coalesce(e->>'office','mediouna-commune') = p_office and public.dawr_day(e) = today and e->>'status' = 'serving' then
+          x := jsonb_set(x, '{status}', '"done"');
+        end if;
       elsif p_action = 'recall' then
         if cur is not null then
-          if tnum = cur then x := jsonb_set(x, '{recalls}', to_jsonb(coalesce((x->>'recalls')::int, 0) + 1)); end if;
+          if tnum = cur then x := jsonb_set(x, '{recalls}', to_jsonb(coalesce((x->>'recalls')::int, 0) + 1));
+          elsif coalesce(e->>'office','mediouna-commune') = p_office and public.dawr_day(e) = today and e->>'status' = 'serving' then
+            x := jsonb_set(x, '{status}', '"done"');
+          end if;
         elsif tnum = skp then x := jsonb_set(jsonb_set(x, '{status}', '"serving"'), '{recalls}', '1');
         end if;
       elsif p_action = 'requeue' then
