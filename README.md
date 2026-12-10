@@ -6,7 +6,7 @@ DawrSmart is an independent pilot that helps people navigate Moroccan administra
 
 ## What is included
 
-- 46 curated service entries across identity, civil status, social protection, education, employment, justice, land, urban permits, business, transport, customs and citizen complaints.
+- An expanded searchable national guide across 21 categories, including identity, family, civil status, social protection, pensions, education, employment, justice, land, urban permits, business, commerce, agriculture, fisheries, environment, tourism, consular services, transport and customs. This remains a curated directory, not a complete mirror of every official procedure.
 - Homepage pathways grouped by common citizen needs, so visitors can start from a life situation instead of knowing the exact administrative service name.
 - Arabic, French and English interface, with Darija search aliases. Tamazight language selection is also available where translations exist.
 - Indicative document preparation lists, official destination links where identified, locality-aware map search and nearest listed pilot office sorting.
@@ -19,12 +19,12 @@ DawrSmart is an independent pilot that helps people navigate Moroccan administra
 
 ## Official national reference
 
-For procedures not yet catalogued here, use the official [Idarati portal](https://www.idarati.ma). The Ministry's 18 September 2026 announcement describes the refreshed portal as providing access to 874 online services and 2,533 published administrative acts. DawrSmart is a smaller curated guide, not a mirror or complete copy of Idarati.
+The official [Idarati portal](https://www.idarati.ma) remains the source of truth for procedures not yet catalogued here. Morocco's [open-data portal publishes a national spreadsheet of procedures listed on Idarati](https://www.data.gov.ma/data/ar/dataset/listes-des-actes-administratifs) (snapshot dated 28 October 2025), including procedure name, responsible body, place of issue/deposit and possible fees. This is the basis for a later verified import and refresh workflow. The Ministry's 18 September 2026 announcement describes the refreshed portal as providing access to 874 online services and 2,533 published administrative acts. DawrSmart is a smaller curated guide, not a mirror or complete copy of Idarati.
 
 ## Coverage and accuracy limits
 
-- The 46 service entries are a curated selection, not every administrative procedure in Morocco.
-- The local office list is a pilot subset, not a nationwide verified directory. Map search is a fallback and does not prove that an office supports DawrSmart live booking.
+- The DawrSmart catalogue is an expanded curated selection, not every administrative procedure in Morocco. New guide entries with no verified checklist intentionally direct users to official sources instead of guessing documents or fees.
+- The service guide is intended for nationwide discovery, but the local office list is a pilot subset, not a nationwide verified directory. Map search is a fallback and does not prove that an office supports DawrSmart live booking.
 - Only offices explicitly integrated in the queue can accept live bookings in this app.
 - Document lists and fee notes are indicative and can vary by service, location, applicant situation and current rules. Confirm before travelling.
 - External links may lead to a general institutional portal rather than a deep link to the exact procedure.
