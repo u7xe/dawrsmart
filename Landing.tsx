@@ -54,6 +54,13 @@ export default function Landing() {
       </nav>
       <section className="rise mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 md:grid-cols-2 md:py-24">
         <div>
+          <div className="mb-5 flex justify-center" aria-hidden="true">
+            <svg width="56" height="56" viewBox="0 0 32 32">
+              <rect width="32" height="32" rx="9" fill="#132019" stroke="#1E2C23" />
+              <path d="M9 22V10h6a6 6 0 010 12H9z" fill="none" stroke="#2BAA66" strokeWidth="2.2" />
+              <circle cx="23" cy="9.5" r="2.5" fill="#C8A35B" />
+            </svg>
+          </div>
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold-tint px-4 py-1.5 text-sm text-gold"><span className="h-2 w-2 animate-pulse rounded-full bg-gold" />{t('h.badge')}</div>
           <h1 className="shine text-4xl font-semibold leading-[1.15] tracking-tight md:text-6xl">{t('hero.title')}</h1>
           <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">{WHAT[li]}</p>
@@ -78,13 +85,6 @@ export default function Landing() {
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-10" aria-label={BIG[li]}>
         <div className="rounded-3xl border border-line bg-panel p-5 md:p-7">
-          <div className="mb-5 flex justify-center" aria-hidden="true">
-            <svg width="56" height="56" viewBox="0 0 32 32">
-              <rect width="32" height="32" rx="9" fill="#132019" stroke="#1E2C23" />
-              <path d="M9 22V10h6a6 6 0 010 12H9z" fill="none" stroke="#2BAA66" strokeWidth="2.2" />
-              <circle cx="23" cy="9.5" r="2.5" fill="#C8A35B" />
-            </svg>
-          </div>
           <label htmlFor="national-service-search" className="mb-3 block text-lg font-semibold">{lang === 'ar' ? 'شنو الخدمة اللي كتقلب عليها؟' : lang === 'en' ? 'What service are you looking for?' : 'Quel service recherchez-vous ?'}</label>
           <div className="flex flex-col gap-3 sm:flex-row">
             <input id="national-service-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={lang === 'ar' ? 'مثلاً: جواز السفر، دعم السكن، التقاعد...' : lang === 'en' ? 'e.g. passport, housing aid, pension…' : 'Ex. passeport, aide au logement, retraite…'} className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/70" />
