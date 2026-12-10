@@ -14,11 +14,18 @@ export const CATS = [
   { id: 'land', n: ['Land & property', 'Foncier et propriété', 'العقار والأرض'] as L3 },
   { id: 'urban', n: ['Urban planning & permits', 'Urbanisme et autorisations', 'التعمير والرخص'] as L3 },
   { id: 'public', n: ['Citizen services', 'Services aux citoyens', 'خدمات المواطنين'] as L3 },
-  { id: 'mobility', n: ['Transport & mobility', 'Transport et mobilité', 'النقل والتنقل'] as L3 }
+  { id: 'mobility', n: ['Transport & mobility', 'Transport et mobilité', 'النقل والتنقل'] as L3 },
+  { id: 'family', n: ['Family & child services', 'Famille et enfance', 'الأسرة والطفولة'] as L3 },
+  { id: 'pension', n: ['Pensions & retirement', 'Retraite et pensions', 'التقاعد والمعاشات'] as L3 },
+  { id: 'agri', n: ['Agriculture & fisheries', 'Agriculture et pêche', 'الفلاحة والصيد'] as L3 },
+  { id: 'environment', n: ['Environment & energy', 'Environnement et énergie', 'البيئة والطاقة'] as L3 },
+  { id: 'tourism', n: ['Tourism & culture', 'Tourisme et culture', 'السياحة والثقافة'] as L3 },
+  { id: 'consular', n: ['Moroccans abroad & consular', 'Marocains du monde et consulaire', 'مغاربة العالم والخدمات القنصلية'] as L3 },
+  { id: 'commerce', n: ['Trade & professional activity', 'Commerce et activité professionnelle', 'التجارة والأنشطة المهنية'] as L3 }
 ]
 
 // Where a service is issued. 'online' and 'consulate' have no office in the app.
-export type At = 'commune' | 'caidat' | 'police' | 'court' | 'narsa' | 'tax' | 'online' | 'consulate' | 'health' | 'social' | 'education' | 'employment' | 'land' | 'urban' | 'business' | 'transport' | 'justice' | 'customs' | 'public'
+export type At = 'commune' | 'caidat' | 'police' | 'court' | 'narsa' | 'tax' | 'online' | 'consulate' | 'health' | 'social' | 'education' | 'employment' | 'land' | 'urban' | 'business' | 'transport' | 'justice' | 'customs' | 'public' | 'guide'
 
 export const AT: Record<At, L3> = {
   commune: ['Commune or district hall', 'Commune ou arrondissement', 'الجماعة أو المقاطعة'],
@@ -39,7 +46,8 @@ export const AT: Record<At, L3> = {
   transport: ['Transport administration / NARSA', 'Administration des transports / NARSA', 'إدارة النقل أو نارسا'],
   justice: ['Court / Ministry of Justice', 'Tribunal / ministère de la Justice', 'المحكمة أو وزارة العدل'],
   customs: ['Customs administration (ADII)', 'Administration des douanes (ADII)', 'إدارة الجمارك والضرائب غير المباشرة'],
-  public: ['Relevant public administration', 'Administration publique compétente', 'الإدارة العمومية المختصة']
+  public: ['Relevant public administration', 'Administration publique compétente', 'الإدارة العمومية المختصة'],
+  guide: ['See the official procedure and competent authority', 'Consultez la procédure officielle et l’administration compétente', 'راجع المسطرة الرسمية والإدارة المختصة']
 }
 
 export const AT_MSG = {
@@ -63,7 +71,7 @@ export const AT_MAP: Record<At, string> = {
   police: 'Centre d’enregistrement des données identitaires',
   court: 'Tribunal de première instance',
   narsa: 'Agence NARSA',
-  tax: 'Direction des impôts'
+  tax: 'Direction des impôts', guide: 'Public administration office'
 }
 export const mapsNear = (at: At, place = '') => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([AT_MAP[at], place, 'Maroc'].filter(Boolean).join(' '))}`
 
@@ -161,9 +169,54 @@ export const SERVICES: Service[] = [
   { id: 'local-authorizations', avg: 10, cat: 'urban', at: 'urban', docs: ['cnie', 'request'], n: ['Local administrative authorizations', 'Autorisations administratives locales', 'الرخص الإدارية المحلية'], link: 'https://www.rokhas.ma' },
   { id: 'public-procurement', avg: 10, cat: 'public', at: 'online', docs: ['companyRef', 'taxId'], n: ['Public procurement and tender services', 'Marchés publics et appels d’offres', 'الصفقات العمومية وطلبات العروض'], link: 'https://www.marchespublics.gov.ma' },
   { id: 'social-registry-update', avg: 8, cat: 'social', at: 'online', docs: ['cnie', 'phone', 'members'], n: ['Update household information in the RSU', 'Mise à jour des informations du ménage au RSU', 'تحيين معلومات الأسرة في السجل الاجتماعي الموحد'], link: 'https://www.rsu.ma' }
+,
+
+  // Expanded national guide entries. Empty checklists are intentional: requirements must be
+  // checked on the linked official source rather than guessed by DawrSmart.
+  { id: 'child-guardianship', avg: 0, cat: 'family', at: 'guide', docs: [], link: 'https://www.idarati.ma', n: ['Guardianship and child-care procedures', 'Procédures de tutelle et de prise en charge des enfants', 'مساطر الولاية ورعاية الأطفال'] },
+  { id: 'family-judgment', avg: 0, cat: 'family', at: 'guide', docs: [], link: 'https://www.mahakim.ma', n: ['Family court judgments and certificates', 'Jugements et attestations du tribunal de la famille', 'أحكام وشهادات قضاء الأسرة'] },
+  { id: 'civil-record-correction', avg: 0, cat: 'civil', at: 'guide', docs: [], link: 'https://www.idarati.ma', n: ['Correction or amendment of civil records', 'Rectification ou modification des actes d’état civil', 'تصحيح أو تغيير رسوم الحالة المدنية'] },
+  { id: 'consular-registration', avg: 0, cat: 'consular', at: 'consulate', docs: [], link: 'https://www.consulat.ma', n: ['Consular registration for Moroccans abroad', 'Inscription consulaire des Marocains résidant à l’étranger', 'التسجيل القنصلي لمغاربة العالم'] },
+  { id: 'consular-documents', avg: 0, cat: 'consular', at: 'consulate', docs: [], link: 'https://www.consulat.ma', n: ['Civil-status and administrative documents abroad', 'Documents d’état civil et administratifs à l’étranger', 'وثائق الحالة المدنية والإدارية بالخارج'] },
+  { id: 'pension-application', avg: 0, cat: 'pension', at: 'guide', docs: [], link: 'https://www.cnss.ma', n: ['Retirement pension and eligibility information', 'Pension de retraite et conditions d’éligibilité', 'معاش التقاعد وشروط الاستفادة'] },
+  { id: 'pension-certificate', avg: 0, cat: 'pension', at: 'guide', docs: [], link: 'https://www.cnss.ma', n: ['Pension certificate and beneficiary statements', 'Attestation de pension et relevés des bénéficiaires', 'شهادة المعاش وكشوف المستفيدين'] },
+  { id: 'disability-support', avg: 0, cat: 'social', at: 'guide', docs: [], link: 'https://www.idarati.ma', n: ['Disability status and social support procedures', 'Procédures de reconnaissance du handicap et d’aide sociale', 'مساطر وضعية الإعاقة والدعم الاجتماعي'] },
+  { id: 'housing-support', avg: 0, cat: 'home', at: 'guide', docs: [], link: 'https://www.daamsakane.ma', n: ['Direct housing assistance information', 'Informations sur l’aide directe au logement', 'معلومات حول الدعم المباشر للسكن'] },
+  { id: 'school-transfer', avg: 0, cat: 'edu', at: 'guide', docs: [], link: 'https://www.men.gov.ma', n: ['School transfer and change of institution', 'Transfert scolaire et changement d’établissement', 'الانتقال المدرسي وتغيير المؤسسة'] },
+  { id: 'exam-registration', avg: 0, cat: 'edu', at: 'guide', docs: [], link: 'https://www.men.gov.ma', n: ['National exam registration and candidate services', 'Inscription aux examens nationaux et services candidats', 'التسجيل في الامتحانات الوطنية وخدمات المترشحين'] },
+  { id: 'public-competition', avg: 0, cat: 'work', at: 'guide', docs: [], link: 'https://www.emploi-public.ma', n: ['Public-sector recruitment competitions', 'Concours de recrutement dans la fonction publique', 'مباريات التوظيف بالقطاع العام'] },
+  { id: 'trademark-registration', avg: 0, cat: 'commerce', at: 'guide', docs: [], link: 'https://www.ompic.ma', n: ['Trademark and commercial-name protection', 'Protection des marques et des noms commerciaux', 'تسجيل وحماية العلامات والأسماء التجارية'] },
+  { id: 'company-amendment', avg: 0, cat: 'commerce', at: 'guide', docs: [], link: 'https://www.ompic.ma', n: ['Company amendments and legal updates', 'Modifications et mises à jour juridiques d’entreprise', 'تعديلات المقاولة وتحيين وضعيتها القانونية'] },
+  { id: 'professional-card', avg: 0, cat: 'commerce', at: 'guide', docs: [], link: 'https://www.idarati.ma', n: ['Professional activity cards and authorisations', 'Cartes professionnelles et autorisations d’activité', 'البطاقات المهنية وتراخيص مزاولة الأنشطة'] },
+  { id: 'tax-declaration', avg: 0, cat: 'biz', at: 'guide', docs: [], link: 'https://www.tax.gov.ma', n: ['Tax declarations and online tax services', 'Déclarations fiscales et services fiscaux en ligne', 'التصاريح والخدمات الضريبية الإلكترونية'] },
+  { id: 'import-export', avg: 0, cat: 'commerce', at: 'guide', docs: [], link: 'https://www.douane.gov.ma', n: ['Import and export procedures', 'Formalités d’importation et d’exportation', 'مساطر الاستيراد والتصدير'] },
+  { id: 'farmer-support', avg: 0, cat: 'agri', at: 'guide', docs: [], link: 'https://www.agriculture.gov.ma', n: ['Agricultural support and farmer services', 'Aides agricoles et services aux agriculteurs', 'الدعم الفلاحي وخدمات الفلاحين'] },
+  { id: 'fisheries-licence', avg: 0, cat: 'agri', at: 'guide', docs: [], link: 'https://www.mpm.gov.ma', n: ['Fisheries and maritime activity authorisations', 'Autorisations de pêche et d’activités maritimes', 'تراخيص الصيد والأنشطة البحرية'] },
+  { id: 'water-authorisation', avg: 0, cat: 'environment', at: 'guide', docs: [], link: 'https://www.idarati.ma', n: ['Water-use and resource authorisations', 'Autorisations d’utilisation et d’exploitation des ressources en eau', 'تراخيص استعمال واستغلال الموارد المائية'] },
+  { id: 'environmental-authorisation', avg: 0, cat: 'environment', at: 'guide', docs: [], link: 'https://www.idarati.ma', n: ['Environmental assessment and authorisations', 'Évaluation et autorisations environnementales', 'التقييم والتراخيص البيئية'] },
+  { id: 'tourism-establishment', avg: 0, cat: 'tourism', at: 'guide', docs: [], link: 'https://www.tourisme.gov.ma', n: ['Tourism establishment classification and licensing', 'Classement et autorisation des établissements touristiques', 'تصنيف وترخيص المؤسسات السياحية'] },
+  { id: 'tourist-guide', avg: 0, cat: 'tourism', at: 'guide', docs: [], link: 'https://www.tourisme.gov.ma', n: ['Tourist guide professional authorisation', 'Autorisation professionnelle de guide touristique', 'الترخيص المهني للمرشد السياحي'] },
+  { id: 'association-creation', avg: 0, cat: 'public', at: 'guide', docs: [], link: 'https://www.idarati.ma', n: ['Association creation and declaration', 'Création et déclaration d’association', 'تأسيس والتصريح بالجمعيات'] },
+  { id: 'public-space-use', avg: 0, cat: 'urban', at: 'guide', docs: [], link: 'https://www.rokhas.ma', n: ['Temporary use of public space', 'Occupation temporaire du domaine public', 'الاحتلال المؤقت للملك العمومي'] },
+  { id: 'vehicle-first-registration', avg: 0, cat: 'mobility', at: 'guide', docs: [], link: 'https://www.narsa.ma', n: ['First vehicle registration and ownership papers', 'Première immatriculation et documents de propriété du véhicule', 'التسجيل الأول للمركبة ووثائق الملكية'] },
+  { id: 'driving-licence-renewal', avg: 0, cat: 'vehicle', at: 'guide', docs: [], link: 'https://www.narsa.ma', n: ['Driving licence renewal and replacement', 'Renouvellement et duplicata du permis de conduire', 'تجديد وتعويض رخصة السياقة'] }
 ]
 
 // Search aliases (Darija / Arabic / French) so people find services in their own words
+
+export const normalizeSearch = (value: string) => value
+  .normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[\u064B-\u065F\u0670]/g, '')
+  .replace(/[أإآٱ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/ة/g, 'ه')
+  .replace(/ؤ/g, 'و')
+  .replace(/ئ/g, 'ي')
+  .toLowerCase()
+  .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+  .trim()
+
 export const KW: Record<string, string> = {
   cnie: 'cin carte nationale بطاقة تعريف بطاقة وطنية كارت id تجديد renouvellement',
   'family-record': 'livret famille دفتر عائلي دفتر الحالة المدنية family book',
@@ -210,5 +263,32 @@ export const KW: Record<string, string> = {
   license: 'permis conduire رخصة سياقة بيرمي',
   carGrise: 'carte grise بطاقة رمادية سيارة voiture véhicule كارط كريز',
   autoent: 'auto-entrepreneur مقاول ذاتي',
-  tax: 'impôt impot fiscal ضريبة جبائية attestation fiscale'
+  tax: 'impôt impot fiscal ضريبة جبائية attestation fiscale',
+  'child-guardianship': 'tutelle حضانة ولاية أطفال enfant garde',
+  'family-judgment': 'tribunal famille حكم أسرة divorce jugement',
+  'civil-record-correction': 'تصحيح رسم ازدياد تعديل état civil rectification',
+  'consular-registration': 'قنصلية تسجيل قنصلي consulat inscription MRE',
+  'consular-documents': 'وثائق بالخارج état civil consulat MRE',
+  'pension-application': 'retraite معاش تقاعد pension CNSS',
+  'pension-certificate': 'attestation pension شهادة معاش retraite',
+  'disability-support': 'handicap إعاقة وضعية إعاقة aide sociale',
+  'housing-support': 'دعم السكن daam sakane logement aide',
+  'school-transfer': 'انتقال مدرسي transfert école تغيير مؤسسة',
+  'exam-registration': 'امتحان وطني تسجيل bac candidature examen',
+  'public-competition': 'مباراة توظيف emploi public concours وظيفة',
+  'trademark-registration': 'marque علامة تجارية nom commercial propriété industrielle',
+  'company-amendment': 'تغيير شركة modification entreprise RC ICE',
+  'professional-card': 'بطاقة مهنية رخصة نشاط carte professionnelle autorisation',
+  'tax-declaration': 'تصريح ضريبي déclaration fiscale impôt',
+  'import-export': 'استيراد تصدير import export douane',
+  'farmer-support': 'فلاح دعم فلاحي agriculture aide agriculteur',
+  'fisheries-licence': 'صيد بحري pêche licence autorisation',
+  'water-authorisation': 'ماء مياه رخصة الماء autorisation eau',
+  'environmental-authorisation': 'بيئة ترخيص بيئي environnement autorisation',
+  'tourism-establishment': 'فندق سياحة تصنيف établissement touristique classement',
+  'tourist-guide': 'مرشد سياحي guide touristique licence',
+  'association-creation': 'جمعية تأسيس جمعية association création déclaration',
+  'public-space-use': 'احتلال الملك العمومي رخصة espace public occupation',
+  'vehicle-first-registration': 'تسجيل سيارة جديد immatriculation véhicule carte grise',
+  'driving-licence-renewal': 'تجديد رخصة السياقة permis renouvellement duplicata'
 }
