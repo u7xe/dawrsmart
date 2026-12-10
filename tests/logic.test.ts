@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { norm, valid } from '../auth'
 import { CAP, disp, isPast, serving, skipped, slotCount, slotLevel, todayStr, tomorrowStr, waiting } from '../store'
 import type { State, Ticket } from '../store'
+import { CATS, DOCS, SERVICES } from '../services'
+import { CITIES, OFFICES } from '../offices'
 
 const tk = (num: number, o: Partial<Ticket> = {}): Ticket => ({ num, service: 'birth', name: '', phone: '', slot: '09:00', status: 'waiting', recalls: 0, office: 'a', at: Date.now(), ...o })
 const st = (tickets: Ticket[], extra: Partial<State> = {}): State => ({ tickets, nextNum: 100, ...extra })
@@ -69,5 +71,28 @@ describe('time slots', () => {
     expect(isPast('09:30')).toBe(true)
     expect(isPast('10:30')).toBe(false)
     expect(isPast('09:30', tomorrowStr())).toBe(false)
+  })
+})
+
+
+describe('service and office catalogue integrity', () => {
+  it('uses unique service identifiers and known categories', () => {
+    const ids = SERVICES.map(service => service.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    const categories = new Set(CATS.map(category => category.id))
+    expect(SERVICES.every(service => categories.has(service.cat))).toBe(true)
+  })
+
+  it('defines every document referenced by a service checklist', () => {
+    const referenced = [...new Set(SERVICES.flatMap(service => service.docs))]
+    expect(referenced.filter(key => !(key in DOCS))).toEqual([])
+  })
+
+  it('uses unique office identifiers and known cities', () => {
+    const ids = OFFICES.map(office => office.id)
+    const cities = new Set(CITIES.map(city => city.id))
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(OFFICES.every(office => cities.has(office.city))).toBe(true)
+    expect(OFFICES.every(office => office.kind === 'commune')).toBe(true)
   })
 })
