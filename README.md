@@ -1,23 +1,34 @@
 # DawrSmart — دورك ذكي
 
-DawrSmart is an independent pilot for digital administration queues in Morocco. Citizens can review service checklists, reserve a time, receive a QR ticket and follow the queue. Clerks can advance the queue and update ticket/file status.
+DawrSmart is an independent pilot that helps people navigate Moroccan administrative procedures and supported local queue services. Citizens can discover a procedure, review an indicative document checklist, open official sources, book at supported pilot offices, receive a QR ticket and follow the queue. Clerks can advance the queue and update ticket/file status.
 
-> This is a pilot project, not an official government service. Document requirements, fees and office details must be confirmed with the relevant administration before real-world use.
+> DawrSmart is not a government portal and does not represent any Moroccan administration. It is a curated pilot guide and queue prototype. Always confirm requirements, fees, eligibility and office details with the competent administration or official portal.
 
-## Features
+## What is included
 
-- Expanded Moroccan public-service directory covering identity, civil status, social protection, education, employment, justice, land, urban permits, business, transport, customs and citizen complaints (46 catalogued entries).
-- Link to the official Idarati national procedure directory for procedures not yet listed in DawrSmart. The Ministry reports more than 2,700 procedures there; DawrSmart is a curated guide, not a complete copy of that catalogue.
-- Search services in Arabic, French and Darija aliases; when a local office is not listed, open a map search using the entered locality.
-- Document lists are indicative preparation checklists, not exhaustive official requirements. Citizens must confirm exact requirements, eligibility, fees and processing location with the linked official portal or competent administration.
-
-- Citizen booking flow with office, service, day and time selection.
-- Ticket QR code and queue status.
+- 46 curated service entries across identity, civil status, social protection, education, employment, justice, land, urban permits, business, transport, customs and citizen complaints.
+- Homepage pathways grouped by common citizen needs, so visitors can start from a life situation instead of knowing the exact administrative service name.
+- Arabic, French and English interface, with Darija search aliases. Tamazight language selection is also available where translations exist.
+- Indicative document preparation lists, official destination links where identified, locality-aware map search and nearest listed pilot office sorting.
+- Appointment booking, QR ticket, ticket history and queue tracking for supported offices only.
 - Clerk workspace for next, skip, recall, requeue and file status.
-- Arabic, French and English interface.
-- Local demo mode when Supabase environment variables are not configured.
-- Live shared queue when Supabase is configured.
-- On-device OCR assistance. OCR extracts text only; it does not prove that a document is genuine or valid.
+- Real analytics derived from the selected ticket data, clearly distinguished between local demo data and live database data.
+- On-device OCR assistance for image legibility. OCR extracts text only; it does not authenticate or validate official documents.
+- Installable PWA shell with limited static-asset caching. Offline booking, queue sync and background push are not supported.
+- Accessibility improvements including keyboard skip navigation, visible focus styles and reduced-motion support.
+
+## Official national reference
+
+For procedures not yet catalogued here, use the official [Idarati portal](https://www.idarati.ma). The Ministry's 18 September 2026 announcement describes the refreshed portal as providing access to 874 online services and 2,533 published administrative acts. DawrSmart is a smaller curated guide, not a mirror or complete copy of Idarati.
+
+## Coverage and accuracy limits
+
+- The 46 service entries are a curated selection, not every administrative procedure in Morocco.
+- The local office list is a pilot subset, not a nationwide verified directory. Map search is a fallback and does not prove that an office supports DawrSmart live booking.
+- Only offices explicitly integrated in the queue can accept live bookings in this app.
+- Document lists and fee notes are indicative and can vary by service, location, applicant situation and current rules. Confirm before travelling.
+- External links may lead to a general institutional portal rather than a deep link to the exact procedure.
+- The app is not an official government service.
 
 ## Local development
 
@@ -28,9 +39,9 @@ DawrSmart is an independent pilot for digital administration queues in Morocco. 
 
 Useful checks:
 
-- `npm run validate:json` — validates the checked-in JSON configuration files.
+- `npm run validate:json` — validates checked-in JSON configuration files.
 - `npm run typecheck` — TypeScript check.
-- `npm test` is not configured; CI currently runs the logic tests with Vitest.
+- CI runs the logic tests with Vitest.
 - `npm run build` — production build.
 
 ## Supabase database setup
@@ -64,27 +75,24 @@ select at, action, office, ticket_num from public.audit_log order by id desc lim
 
 ### Authentication pilot limitation
 
-The current pilot derives an internal Supabase Auth email from the CNIE. This is not a production-ready identity-verification flow. Supabase email confirmation cannot be completed at the generated placeholder address. Do not open registration to real citizens or store real personal data until a proper verified email/phone authentication flow and account-recovery process are implemented.
-
-## PWA and offline behavior
-
-The local office dataset is currently a pilot subset, not a nationwide verified directory. Map search is a fallback and does not mean that an office has integrated DawrSmart live queue booking. The app includes an installable web-app manifest and a service worker that caches the application shell/static assets. This does **not** provide background push notifications or offline booking. Queue updates and bookings still require a network connection.
+The current pilot derives an internal Supabase Auth email from the CNIE. This is not a production-ready identity-verification flow. Supabase email confirmation cannot be completed at the generated placeholder address. Do not open registration to real citizens or store real personal data until a proper verified email/phone authentication flow, account recovery and account-deletion process are implemented and reviewed.
 
 ## Privacy and security
 
 - The public queue is designed to contain queue metadata, not names or phone numbers.
-- Personal ticket details are stored in `ticket_private`; policies restrict access to the owner and assigned office clerks.
+- Personal ticket details are stored in `ticket_private`; policies are intended to restrict access to the owner and assigned office clerks. Verify the deployed RLS policies and grants before real use.
 - Booking and clerk actions use database functions. Do not grant clients direct write access to queue/private-ticket tables.
 - Never put the Supabase `service_role` key or database password in frontend code or this repository.
 - Configure `VITE_DATA_CONTACT_EMAIL` to show a real contact address for privacy requests. Do not invent a contact address.
-- The privacy text is not legal advice or a legal review. Obtain a review against Moroccan Law 09-08 before public launch.
+- The privacy text is not legal advice or a legal review. Obtain a review against Moroccan Law 09-08 and applicable CNDP requirements before public launch.
 - Confirm official document requirements, fees and office locations before relying on them.
 
 ## Deployment checklist
 
-- Apply and verify the SQL files in the intended Supabase project.
+- Apply and verify SQL in the intended Supabase project only after backup and review.
 - Confirm RLS policies, grants, functions, Realtime and clerk-office assignments in the deployed database.
+- Replace the pilot authentication flow with verified contact/identity and account recovery/deletion.
 - Configure environment variables in the hosting provider.
-- Configure a real privacy contact and account-deletion/data-request process.
-- Test booking, cancellation, multiple clerks, queue transitions, network failure and mobile installation against the deployed site.
+- Configure a real privacy contact and a data-request process.
+- Test booking, cancellation, multiple clerks, queue transitions, network failure, keyboard/screen-reader navigation and mobile installation against the deployed site.
 - Do not treat a successful build or HTTP 200 response as proof of production readiness.
