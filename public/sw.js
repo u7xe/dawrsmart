@@ -1,5 +1,5 @@
-const CACHE = 'dawrsmart-shell-v2'
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icons/icon.svg']
+const CACHE = 'dawrsmart-shell-v3'
+const SHELL = ['/', '/index.html', '/icons/icon.svg']
 
 self.addEventListener('install', event => {
   event.waitUntil(
