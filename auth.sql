@@ -42,6 +42,5 @@ drop trigger if exists dawr_auth_user_created on auth.users;
 create trigger dawr_auth_user_created after insert on auth.users
 for each row execute function public.dawr_new_profile();
 
--- Identifier lookup is handled by supabase/functions/login; never expose it as an RPC.\nrevoke all on function public.dawr_new_profile() from public, anon, authenticated;
-revoke all on function public.login_email(text,text) from public;
-grant execute on function public.login_email(text,text) to anon, authenticated;
+-- Identifier lookup is handled by supabase/functions/login; never expose it as an RPC.
+revoke all on function public.dawr_new_profile() from public, anon, authenticated;
