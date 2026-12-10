@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { norm, valid } from '../auth'
 import { CAP, disp, isPast, serving, skipped, slotCount, slotLevel, todayStr, tomorrowStr, waiting } from '../store'
 import type { State, Ticket } from '../store'
-import { CATS, DOCS, SERVICES } from '../services'
+import { CATS, DOCS, SERVICES, normalizeSearch } from '../services'
 import { CITIES, OFFICES } from '../offices'
 
 const tk = (num: number, o: Partial<Ticket> = {}): Ticket => ({ num, service: 'birth', name: '', phone: '', slot: '09:00', status: 'waiting', recalls: 0, office: 'a', at: Date.now(), ...o })
@@ -94,5 +94,24 @@ describe('service and office catalogue integrity', () => {
     expect(new Set(ids).size).toBe(ids.length)
     expect(OFFICES.every(office => cities.has(office.city))).toBe(true)
     expect(OFFICES.every(office => office.kind === 'commune')).toBe(true)
+  })
+})
+
+describe('national service discovery', () => {
+  it('normalizes French accents and common Arabic letter variants', () => {
+    expect(normalizeSearch('État civil')).toBe('etat civil')
+    expect(normalizeSearch('إجراءات إدارية')).toBe('اجراءات اداريه')
+    expect(normalizeSearch('شهادة السكنى')).toContain('شهاده')
+  })
+  it('keeps catalogue entries in visible categories with unique ids', () => {
+    expect(new Set(SERVICES.map(s => s.id)).size).toBe(SERVICES.length)
+    expect(SERVICES.every(s => CATS.some(c => c.id === s.cat))).toBe(true)
+    expect(CATS.length).toBeGreaterThanOrEqual(20)
+    expect(SERVICES.length).toBeGreaterThanOrEqual(65)
+  })
+  it('uses official-source guide entries rather than guessed checklists', () => {
+    const guideEntries = SERVICES.filter(s => s.at === 'guide')
+    expect(guideEntries.length).toBeGreaterThan(0)
+    expect(guideEntries.every(s => s.link && s.docs.length === 0 && s.avg === 0)).toBe(true)
   })
 })
