@@ -104,7 +104,11 @@ export const DOCS: Record<string, L3> = {
   carGrise: ['Current vehicle registration (carte grise)', 'Carte grise actuelle', 'البطاقة الرمادية الحالية'],
   sale: ['Sale or purchase contract', 'Contrat de vente', 'عقد البيع'],
   carIns: ['Valid vehicle insurance', 'Assurance du véhicule en cours de validité', 'تأمين السيارة ساري المفعول'],
-  taxId: ['Tax ID (IF) or CNIE', 'Identifiant fiscal ou CNIE', 'التعريف الجبائي أو البطاقة الوطنية']
+  taxId: ['Tax ID (IF) or CNIE', 'Identifiant fiscal ou CNIE', 'التعريف الجبائي أو البطاقة الوطنية'],
+  caseNumber: ['Court case reference number', 'Référence du dossier judiciaire', 'رقم أو مرجع الملف القضائي'],
+  companyRef: ['Company registration reference (RC / ICE, if applicable)', 'Référence d’immatriculation de l’entreprise (RC / ICE, le cas échéant)', 'مرجع تسجيل المقاولة (السجل التجاري أو ICE عند الاقتضاء)'],
+  landRef: ['Land title or cadastral reference, if available', 'Référence du titre foncier ou cadastral, si disponible', 'مرجع الرسم العقاري أو المسح العقاري إن توفر'],
+  schoolProof: ['School or university enrollment certificate, if applicable', 'Certificat de scolarité ou d’inscription universitaire, le cas échéant', 'شهادة مدرسية أو جامعية عند الاقتضاء']
 }
 
 // at   = where the service is issued
