@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Validate JSON configuration
+        run: npm run validate:json
+      - name: Install the test runner (not saved in package.json)
+        run: npm install --no-save vitest@2.1.9
+      - name: Run tests
+        run: npx vitest run tests/logic.test.ts
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Production build
+        run: npm run build
+
+      - name: Package complete source
+        run: zip -r dawrsmart-source.zip . -x ".git/*" "node_modules/*" "dist/*" ".env.local" ".env"
+      - name: Upload complete source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: dawrsmart-complete-source
+          path: dawrsmart-source.zip
+          if-no-files-found: error
+          retention-days: 30
