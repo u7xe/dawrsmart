@@ -49,8 +49,10 @@ Useful checks:
 Run these SQL files in Supabase → SQL Editor, in this order:
 
 1. `schema.sql` — creates the shared queue table and enables Realtime.
-2. `auth.sql` — creates citizen profiles, the sign-up trigger and login lookup function.
+2. `auth.sql` — creates citizen profiles and the sign-up trigger.
 3. `migrations/20261209_queue_security.sql` — stores personal ticket details separately and routes booking and clerk actions through restricted database functions.
+4. `migrations/20261210_private_login_lookup.sql` — revokes and removes the legacy public login lookup RPC.
+5. Deploy `supabase/functions/login/index.ts` as the `login` Edge Function with JWT verification disabled for this public sign-in endpoint. Keep `SUPABASE_SERVICE_ROLE_KEY` only in Supabase server-side secrets; never put it in a `VITE_` variable or browser code.
 
 **Do not apply migrations to a live database until you have a backup and reviewed the SQL.** The repository does not verify whether these files have been applied to your Supabase project.
 
