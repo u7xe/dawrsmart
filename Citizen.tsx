@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { SERVICES, useI18n } from './i18n'
 import { CAP, DEFAULT_OFFICE, FAIL, SLOT_ERR, dayOf, deleteTicket, disp, isActive, isPast, myTickets, slotCount, todayStr, tomorrowStr, Ticket, book, serving, slotLoad, slots, useStore, waiting, Prio } from './store'
-import { AT, AT_MAP, AT_MSG, CATS, KW, mapsNear } from './services'
+import { AT, AT_MAP, AT_MSG, CATS, KW, mapsNear, normalizeSearch } from './services'
 import { useUser } from './auth'
 import { CITIES, OFFICES, km, mapsUrl } from './offices'
 import { CROWD, CROWD_STYLE, DOC_LINK, FEES, FILE, HEAD, LABEL, LATE, LINKS, MORE, NOTES, PRE, PRIO, WHERE } from './info'
@@ -122,7 +122,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
   const free = loads.filter(l => open(l[0]))
   const best = free.length ? free.reduce((a, b) => (b[1] < a[1] ? b : a))[0] : ''
   const dot = (n: number) => (n < 10 ? 'bg-green' : n < 20 ? 'bg-gold' : 'bg-red-400')
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = normalizeSearch(q).split(/\s+/).filter(Boolean)
   const [ticked, setTicked] = useState<number[]>([])
   const user = useUser()
   const [f, setF] = useState({ name: user?.name ?? '', phone: '', slot: '' })
@@ -165,14 +165,14 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             {['', ...CATS.map(c => c.id)].map(c => <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cx('shrink-0 whitespace-nowrap rounded-full border px-4 py-1.5 text-sm', cat === c ? 'border-gold bg-gold-tint text-gold' : 'border-line text-muted hover:text-ink')}>{c ? t('cat.' + c) : t('h.all')}</button>)}
           </div>
           {CATS.filter(c => !cat || c.id === cat).map(c => {
-            const list = SERVICES.filter(s => s.cat === c.id && words.every(w => (t('s.' + s.id) + ' ' + (KW[s.id] ?? '')).toLowerCase().includes(w)))
+            const list = SERVICES.filter(s => s.cat === c.id && words.every(w => normalizeSearch(t('s.' + s.id) + ' ' + (KW[s.id] ?? '')).includes(w)))
             return list.length ? (
               <section key={c.id} className="mb-8">
                 <h2 className="mb-3 text-sm text-gold">{t('cat.' + c.id)}</h2>
                 <div className="stagger grid gap-3 sm:grid-cols-2">
                   {list.map(s => (
                     <button key={s.id} onClick={() => { setSvc(s.id); setTicked([]); setOffice(''); setArea(''); setOq(''); setStep(1) }} className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel p-5 text-start transition duration-200 hover:-translate-y-1 hover:border-green-dark hover:bg-raise hover:shadow-lg hover:shadow-green/10">
-                      <span><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span></span>
+                      <span><span className="block font-medium">{t('s.' + s.id)}</span>{s.avg > 0 && <span className="mt-1 block text-sm text-muted">{t('c.avg', { n: s.avg })}</span>}</span>
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={cx('text-gold', lang === 'ar' && 'rotate-180')}><path d="M9 6l6 6-6 6" /></svg>
                     </button>
                   ))}
@@ -200,6 +200,7 @@ function Wizard({ onDone, start }: { onDone: (n: number) => void; start: string 
             {NOTES[svc] && <p className="mt-2 leading-relaxed">{NOTES[svc][li]}</p>}
             {PRE[svc] && <a href={PRE[svc]} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-green hover:underline">{LINKS.preApply[li]} · <span dir="ltr">{host(PRE[svc])}</span></a>}
           </div>
+          {docs.length === 0 && <div className="mb-5 rounded-xl border border-line bg-panel p-4 text-sm text-muted">{lang === 'ar' ? 'ما عندناش لائحة وثائق مؤكدة لهاد المسطرة. راجع المصدر الرسمي قبل ما توجد الملف.' : lang === 'en' ? 'We do not have a verified document checklist for this procedure yet. Check the official source before preparing your file.' : 'Nous ne disposons pas encore d’une liste de pièces vérifiée pour cette démarche. Consultez la source officielle avant de préparer votre dossier.'}</div>}
           <ul className="stagger space-y-2">
             {docs.map((d, i) => (
               <li key={i}>
