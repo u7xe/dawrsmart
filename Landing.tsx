@@ -78,8 +78,8 @@ export default function Landing() {
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-10" aria-label={BIG[li]}>
         <div className="rounded-3xl border border-line bg-panel p-5 md:p-7">
-          <div className="mb-4 flex justify-center" aria-hidden="true">
-            <svg width="38" height="38" viewBox="0 0 32 32">
+          <div className="mb-5 flex justify-center" aria-hidden="true">
+            <svg width="56" height="56" viewBox="0 0 32 32">
               <rect width="32" height="32" rx="9" fill="#132019" stroke="#1E2C23" />
               <path d="M9 22V10h6a6 6 0 010 12H9z" fill="none" stroke="#2BAA66" strokeWidth="2.2" />
               <circle cx="23" cy="9.5" r="2.5" fill="#C8A35B" />
