@@ -8,7 +8,7 @@ DawrSmart is an independent pilot that helps people navigate Moroccan administra
 
 - An expanded searchable national guide across 21 categories, including identity, family, civil status, social protection, pensions, education, employment, justice, land, urban permits, business, commerce, agriculture, fisheries, environment, tourism, consular services, transport and customs. This remains a curated directory, not a complete mirror of every official procedure.
 - Homepage pathways grouped by common citizen needs, so visitors can start from a life situation instead of knowing the exact administrative service name.
-- Arabic, French and English interface, with Darija search aliases. Tamazight language selection is also available where translations exist.
+- English, French and Arabic interface, with Darija search aliases. Tamazight (Tifinagh) is selectable and has a partial draft dictionary; untranslated labels currently fall back to French. Native-speaker review and completion are still required before describing Amazigh support as complete.
 - Indicative document preparation lists, official destination links where identified, locality-aware map search and nearest listed pilot office sorting.
 - Appointment booking, QR ticket, ticket history and queue tracking for supported offices only.
 - Clerk workspace for next, skip, recall, requeue and file status.
