@@ -42,19 +42,5 @@ drop trigger if exists dawr_auth_user_created on auth.users;
 create trigger dawr_auth_user_created after insert on auth.users
 for each row execute function public.dawr_new_profile();
 
-create or replace function public.login_email(p_kind text,p_value text)
-returns text language sql security definer set search_path = public stable
-as $$
-  select lower(p.cnie) || '@dawrsmart.example.com'
-  from public.profiles p
-  where
-    (p_kind='cnie' and p.cnie=upper(regexp_replace(trim(p_value), '\s', '', 'g')))
-    or
-    (p_kind in ('email','phone') and p.contact_kind=p_kind and
-      p.contact=case when p_kind='email' then lower(trim(p_value))
-                     else regexp_replace(trim(p_value), '[\s.-]', '', 'g') end)
-  limit 1
-$$;
+-- Identifier lookup is handled by supabase/functions/login; never expose it as an RPC.
 revoke all on function public.dawr_new_profile() from public, anon, authenticated;
-revoke all on function public.login_email(text,text) from public;
-grant execute on function public.login_email(text,text) to anon, authenticated;

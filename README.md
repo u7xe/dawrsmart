@@ -49,8 +49,10 @@ Useful checks:
 Run these SQL files in Supabase → SQL Editor, in this order:
 
 1. `schema.sql` — creates the shared queue table and enables Realtime.
-2. `auth.sql` — creates citizen profiles, the sign-up trigger and login lookup function.
+2. `auth.sql` — creates citizen profiles and the sign-up trigger.
 3. `migrations/20261209_queue_security.sql` — stores personal ticket details separately and routes booking and clerk actions through restricted database functions.
+4. `migrations/20261210_private_login_lookup.sql` — revokes and removes the legacy public login lookup RPC.
+5. Deploy `supabase/functions/login/index.ts` as the `login` Edge Function with JWT verification disabled for this public sign-in endpoint. Keep `SUPABASE_SERVICE_ROLE_KEY` only in Supabase server-side secrets; never put it in a `VITE_` variable or browser code.
 
 **Do not apply migrations to a live database until you have a backup and reviewed the SQL.** The repository does not verify whether these files have been applied to your Supabase project.
 
@@ -75,7 +77,7 @@ select at, action, office, ticket_num from public.audit_log order by id desc lim
 
 ### Authentication pilot limitation
 
-The current pilot derives an internal Supabase Auth email from the CNIE. This is not a production-ready identity-verification flow. Supabase email confirmation cannot be completed at the generated placeholder address. Do not open registration to real citizens or store real personal data until a proper verified email/phone authentication flow, account recovery and account-deletion process are implemented and reviewed.
+The current pilot still derives an internal Supabase Auth email from the CNIE. The login lookup is now performed only inside the `login` Edge Function; the browser receives only the normal Auth session, never the internal email. This is not a production-ready identity-verification flow. Supabase email confirmation cannot be completed at the generated placeholder address. Do not open registration to real citizens or store real personal data until a proper verified email/phone authentication flow, account recovery and account-deletion process are implemented and reviewed.
 
 ## Privacy and security
 

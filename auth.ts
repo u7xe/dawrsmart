@@ -60,13 +60,19 @@ export async function register(name: string, cnie: string, m: Method, contact: s
   return 'ok'
 }
 
-// "No account" and "wrong password" give the same answer, so nobody can find out who is registered.
+// Identifier lookup and password verification stay server-side. The browser never receives
+// the internal Auth email or learns whether an identifier exists.
 export async function login(m: Method, id: string, pw: string): Promise<'ok' | 'invalid'> {
-  if (!sb) return 'invalid'
-  const { data: email } = await sb.rpc('login_email', { p_kind: m, p_value: norm(m, id) })
-  if (!email) return 'invalid'
-  const { error } = await sb.auth.signInWithPassword({ email: email as string, password: pw })
-  if (error) return 'invalid'
+  if (!sb || !valid(m, norm(m, id)) || !pw) return 'invalid'
+  const { data, error } = await sb.functions.invoke('login', {
+    body: { kind: m, value: norm(m, id), password: pw }
+  })
+  if (error || !data?.access_token || !data?.refresh_token) return 'invalid'
+  const { error: sessionError } = await sb.auth.setSession({
+    access_token: data.access_token,
+    refresh_token: data.refresh_token
+  })
+  if (sessionError) return 'invalid'
   set(await load())
   return 'ok'
 }
