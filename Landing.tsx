@@ -1,6 +1,7 @@
+import { useState } from 'react'
 import { useI18n } from './i18n'
 import { ALink } from './ui'
-import { SERVICES } from './services'
+import { CATS, KW, normalizeSearch, SERVICES } from './services'
 import { OFFICES } from './offices'
 import { isActive, myTickets, useStore } from './store'
 
@@ -23,14 +24,6 @@ const EX: Record<'tag' | 'office' | 'ahead' | 'wait', L3> = {
   ahead: ['3 people ahead · example', '3 personnes avant · exemple', '3 أشخاص قبلك · مثال'],
   wait: ['Estimated wait · example', 'Attente estimée · exemple', 'انتظار تقديري · مثال']
 }
-const PATHS: { title: L3; desc: L3; ids: string[] }[] = [
-  { title: ['Identity & civil status', 'Identité et état civil', 'الهوية والحالة المدنية'], desc: ['Personal papers and civil records', 'Documents personnels et état civil', 'الوثائق الشخصية والحالة المدنية'], ids: ['cnie', 'birth', 'residence'] },
-  { title: ['Family, health & support', 'Famille, santé et aides', 'الأسرة والصحة والدعم'], desc: ['Social registry, health coverage and benefits', 'Registre social, couverture médicale et aides', 'السجل الاجتماعي والتغطية الصحية والدعم'], ids: ['rsu', 'health-coverage', 'family-allowance'] },
-  { title: ['Study & training', 'Études et formation', 'الدراسة والتكوين'], desc: ['School papers, vocational training and diplomas', 'Scolarité, formation professionnelle et diplômes', 'وثائق الدراسة والتكوين والشهادات'], ids: ['school-certificate', 'vocational-training', 'degree-equivalence'] },
-  { title: ['Work & business', 'Emploi et entreprise', 'الخدمة والمقاولة'], desc: ['Jobseeker support and business creation', 'Recherche d’emploi et création d’entreprise', 'البحث عن عمل وإنشاء المقاولة'], ids: ['jobseeker', 'autoent', 'company-creation'] },
-  { title: ['Home & property', 'Logement et immobilier', 'السكن والعقار'], desc: ['Land information and urban authorisations', 'Informations foncières et autorisations urbaines', 'معلومات العقار والرخص العمرانية'], ids: ['land-title', 'building-permit', 'occupancy-permit'] },
-  { title: ['Transport & vehicles', 'Transport et véhicules', 'النقل والمركبات'], desc: ['Vehicle papers and traffic procedures', 'Documents du véhicule et démarches routières', 'وثائق المركبة وإجراءات السير'], ids: ['carGrise', 'vehicle-fines', 'vehicle-inspection'] }
-]
 const NOTE: L3 = [
   'DawrSmart is an independent pilot, not a government portal. Requirements can vary. Confirm details with the administration or official portal before travelling.',
   'DawrSmart est un projet pilote indépendant, pas un portail gouvernemental. Les exigences peuvent varier. Confirmez-les auprès de l’administration ou du portail officiel avant de vous déplacer.',
@@ -47,6 +40,9 @@ export default function Landing() {
   const { t, lang } = useI18n()
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
   const my = myTickets(useStore()).filter(isActive)
+  const [query, setQuery] = useState('')
+  const searchWords = normalizeSearch(query).split(/\s+/).filter(Boolean)
+  const matches = searchWords.length ? SERVICES.filter(s => searchWords.every(w => normalizeSearch(t('s.' + s.id) + ' ' + (KW[s.id] ?? '')).includes(w))).slice(0, 6) : []
   return (
     <>
       {my.length > 0 && <a href="#/tickets" className="block bg-green-dark px-5 py-3 text-center font-medium text-white hover:opacity-90">{MINE[li].replace('{n}', String(my.length))}</a>}
@@ -80,16 +76,32 @@ export default function Landing() {
           </div>
         </div>
       </section>
+      <section className="mx-auto max-w-6xl px-5 pb-10" aria-label={BIG[li]}>
+        <div className="rounded-3xl border border-line bg-panel p-5 md:p-7">
+          <label htmlFor="national-service-search" className="mb-3 block text-lg font-semibold">{lang === 'ar' ? 'شنو الخدمة اللي كتقلب عليها؟' : lang === 'en' ? 'What service are you looking for?' : 'Quel service recherchez-vous ?'}</label>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <input id="national-service-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={lang === 'ar' ? 'مثلاً: جواز السفر، دعم السكن، التقاعد...' : lang === 'en' ? 'e.g. passport, housing aid, pension…' : 'Ex. passeport, aide au logement, retraite…'} className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/70" />
+            <a href="#/citizen/s-all" className="inline-flex h-12 items-center justify-center rounded-xl bg-green-dark px-6 font-medium text-white hover:bg-green">{t('h.all')}</a>
+          </div>
+          {searchWords.length > 0 && <div className="mt-4" aria-live="polite">
+            {matches.length > 0 ? <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{matches.map(s => <a key={s.id} href={`#/citizen/s-${s.id}`} className="rounded-xl border border-line bg-raise p-4 text-sm hover:border-gold"><span className="block font-medium">{t('s.' + s.id)}</span><span className="mt-1 block text-xs text-muted">{t('cat.' + s.cat)}</span></a>)}</div> : <p className="text-sm text-muted">{lang === 'ar' ? 'ما لقيناش هاد الاسم فالدليل ديالنا. جرّب كلمات أخرى أو استعمل الدليل الرسمي.' : lang === 'en' ? 'No match in our curated guide. Try another term or use the official national directory.' : 'Aucun résultat dans notre guide. Essayez un autre terme ou consultez le répertoire officiel.'} <a className="text-green hover:underline" href="https://www.idarati.ma" target="_blank" rel="noopener noreferrer">Idarati ↗</a></p>}
+          </div>}
+        </div>
+      </section>
       <section className="mx-auto max-w-6xl px-5 pb-16" aria-labelledby="pathways-title">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div><p className="text-sm font-medium text-gold">{BIG[li]}</p><h2 id="pathways-title" className="mt-2 text-2xl font-semibold">{lang === 'ar' ? 'بدا من الحاجة ديالك' : lang === 'en' ? 'Start with your situation' : 'Commencez par votre besoin'}</h2></div>
           <a href="#/citizen/s-all" className="text-sm text-green hover:underline">{t('h.all')} ↗</a>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {PATHS.map((p, i) => <article key={i} className="rounded-2xl border border-line bg-panel p-5 transition hover:border-green-dark">
-            <h3 className="font-semibold">{p.title[li]}</h3><p className="mt-1 text-sm text-muted">{p.desc[li]}</p>
-            <div className="mt-4 flex flex-wrap gap-2">{p.ids.map(id => <a key={id} href={`#/citizen/s-${id}`} className="rounded-lg border border-line bg-raise px-3 py-2 text-sm hover:border-gold hover:text-gold">{t('s.' + id)}</a>)}</div>
-          </article>)}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {CATS.map(c => {
+            const items = SERVICES.filter(s => s.cat === c.id)
+            return <article key={c.id} className="rounded-2xl border border-line bg-panel p-5 transition hover:border-green-dark">
+              <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">{t('cat.' + c.id)}</h3><span className="rounded-full bg-raise px-2.5 py-1 text-xs tabular-nums text-muted">{items.length}</span></div>
+              <div className="mt-4 flex flex-wrap gap-2">{items.slice(0, 4).map(s => <a key={s.id} href={`#/citizen/s-${s.id}`} className="rounded-lg border border-line bg-raise px-3 py-2 text-sm hover:border-gold hover:text-gold">{t('s.' + s.id)}</a>)}</div>
+              <a href="#/citizen/s-all" className="mt-4 inline-block text-xs font-medium text-green hover:underline">{t('h.all')} ↗</a>
+            </article>
+          })}
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12">
