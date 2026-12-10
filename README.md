@@ -75,7 +75,7 @@ select at, action, office, ticket_num from public.audit_log order by id desc lim
 
 ### Authentication pilot limitation
 
-The current pilot derives an internal Supabase Auth email from the CNIE. This is not a production-ready identity-verification flow. Supabase email confirmation cannot be completed at the generated placeholder address. Do not open registration to real citizens or store real personal data until a proper verified email/phone authentication flow, account recovery and account-deletion process are implemented and reviewed.
+The current pilot still derives an internal Supabase Auth email from the CNIE. The login lookup is now performed only inside the `login` Edge Function; the browser receives only the normal Auth session, never the internal email. This is not a production-ready identity-verification flow. Supabase email confirmation cannot be completed at the generated placeholder address. Do not open registration to real citizens or store real personal data until a proper verified email/phone authentication flow, account recovery and account-deletion process are implemented and reviewed.
 
 ## Privacy and security
 
