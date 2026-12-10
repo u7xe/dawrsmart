@@ -7,7 +7,7 @@ import { Card, Stat } from './ui'
 const MODE: [string, string, string] = ['Live database data', 'Données de la base en direct', 'بيانات مباشرة من قاعدة البيانات']
 const DEMO: [string, string, string] = ['Demo data · not real activity', 'Données de démonstration · pas une activité réelle', 'بيانات تجريبية · ليست نشاطاً حقيقياً']
 const SERVICE_VOLUME: [string, string, string] = ['Bookings by service', 'Réservations par service', 'الحجوزات حسب الخدمة']
-const EMPTY: [string, string, string] = ['No bookings yet for this selection.', 'Aucune réservation pour cette sélection.', 'لا توجد حجوزات في هذا الاختيار بعد.']
+const EMPTY: [string, string, string] = ['No bookings yet for this selection.', 'Aucune réservation pour cette sélection.', 'لا توجد حجوزات في هذا الاختيار بعد']
 const HOURS = Array.from({ length: 9 }, (_, i) => i + 8)
 
 export default function Analytics() {
@@ -16,9 +16,10 @@ export default function Analytics() {
   const li = lang === 'ar' ? 2 : lang === 'en' ? 0 : 1
   const [office, setOffice] = useState('')
   const today = s.tickets.filter(x => dayOf(x) === todayStr() && (!office || (x.office ?? DEFAULT_OFFICE) === office))
+  // Group by the appointment slot, not ticket creation timestamp.
   const hourly = useMemo(() => HOURS.map(hour => ({
     hour,
-    count: today.filter(ticket => new Date(ticket.at).getHours() === hour).length
+    count: today.filter(ticket => Number(ticket.slot.slice(0, 2)) === hour).length
   })), [today])
   const byService = SERVICES.map(service => ({
     id: service.id,
