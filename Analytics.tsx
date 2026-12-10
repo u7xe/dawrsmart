@@ -8,7 +8,7 @@ const MODE: [string, string, string] = ['Live database data', 'Données de la ba
 const DEMO: [string, string, string] = ['Demo data · not real activity', 'Données de démonstration · pas une activité réelle', 'بيانات تجريبية · ليست نشاطاً حقيقياً']
 const SERVICE_VOLUME: [string, string, string] = ['Bookings by service', 'Réservations par service', 'الحجوزات حسب الخدمة']
 const EMPTY: [string, string, string] = ['No bookings yet for this selection.', 'Aucune réservation pour cette sélection.', 'لا توجد حجوزات في هذا الاختيار بعد']
-const HOURS = Array.from({ length: 9 }, (_, i) => i + 8)
+const HOURS = Array.from({ length: 7 }, (_, i) => i + 9)
 
 export default function Analytics() {
   const { t, lang } = useI18n()
