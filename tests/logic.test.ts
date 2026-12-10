@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { norm, valid } from '../auth'
 import { CAP, disp, isPast, serving, skipped, slotCount, slotLevel, todayStr, tomorrowStr, waiting } from '../store'
 import type { State, Ticket } from '../store'
@@ -113,5 +114,18 @@ describe('national service discovery', () => {
     const guideEntries = SERVICES.filter(s => s.at === 'guide')
     expect(guideEntries.length).toBeGreaterThan(0)
     expect(guideEntries.every(s => s.link && s.docs.length === 0 && s.avg === 0)).toBe(true)
+  })
+})
+
+describe('private authentication lookup', () => {
+  it('does not expose the legacy CNIE lookup as a database RPC', () => {
+    const sql = readFileSync(new URL('../auth.sql', import.meta.url), 'utf8')
+    const migration = readFileSync(new URL('../migrations/20261210_private_login_lookup.sql', import.meta.url), 'utf8')
+    const client = readFileSync(new URL('../auth.ts', import.meta.url), 'utf8')
+    expect(sql).not.toContain('create or replace function public.login_email')
+    expect(sql).not.toContain('grant execute on function public.login_email')
+    expect(migration).toContain('drop function if exists public.login_email')
+    expect(client).toContain("sb.functions.invoke('login'")
+    expect(client).not.toContain("sb.rpc('login_email'")
   })
 })
