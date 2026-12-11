@@ -77,6 +77,17 @@ export async function login(m: Method, id: string, pw: string): Promise<'ok' | '
   return 'ok'
 }
 
+// Delete the account and its personal data (done on the server by dawr_delete_my_account).
+export async function deleteAccount(): Promise<'ok' | 'error'> {
+  if (!sb) return 'error'
+  const { error } = await sb.rpc('dawr_delete_my_account')
+  if (error) return 'error'
+  set(null)
+  try { localStorage.removeItem('dawrsmart:my') } catch { /* ignore */ }
+  await sb.auth.signOut({ scope: 'local' }).catch(() => undefined)
+  return 'ok'
+}
+
 export const logout = () => { set(null); sb?.auth.signOut() }
 
 export function useUser(): User | null {

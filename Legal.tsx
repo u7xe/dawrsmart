@@ -46,9 +46,9 @@ const PRIVACY: Sec[] = [
     'فحص الوثيقة يتم على جهازك: لا تُرفع الصورة ولا تُحفظ. ويُستعمل موقعك على جهازك فقط لترتيب المكاتب، ولا يُرسل ولا يُحفظ.'
   ]],
   [['Keeping and deleting', 'Conservation et suppression', 'الاحتفاظ والحذف'], [
-    'Your tickets stay in “My tickets” until you remove them. Your account data is kept until you ask for its deletion. No fixed retention period has been set yet for this pilot.',
-    'Vos tickets restent dans « Mes tickets » jusqu’à ce que vous les supprimiez. Les données du compte sont conservées jusqu’à votre demande de suppression. Aucune durée de conservation fixe n’a encore été définie pour ce pilote.',
-    'تبقى تذاكرك في «تذاكري» إلى أن تحذفها. وتُحفظ بيانات الحساب إلى أن تطلب حذفها. لم تُحدَّد بعد مدة احتفاظ ثابتة لهذا المشروع التجريبي.'
+    'Your tickets stay in “My tickets” until you remove them. Your account data is kept until you delete your account yourself (“Delete my account” on the account page), which removes your name, CNIE and phone and cancels your waiting tickets. No fixed retention period has been set yet for this pilot.',
+    'Vos tickets restent dans « Mes tickets » jusqu’à ce que vous les supprimiez. Les données du compte sont conservées jusqu’à ce que vous supprimiez vous-même votre compte (« Supprimer mon compte » sur la page du compte), ce qui efface votre nom, votre CNIE et votre téléphone et annule vos tickets en attente. Aucune durée de conservation fixe n’a encore été définie pour ce pilote.',
+    'تبقى تذاكرك في «تذاكري» إلى أن تحذفها. وتُحفظ بيانات الحساب إلى أن تحذف حسابك بنفسك («حذف حسابي» في صفحة الحساب)، فيُمحى اسمك ورقم بطاقتك وهاتفك وتُلغى تذاكرك التي في الانتظار. لم تُحدَّد بعد مدة احتفاظ ثابتة لهذا المشروع التجريبي.'
   ]],
   [['Your rights', 'Vos droits', 'حقوقك'], [
     'You can ask to see, correct or delete your data. This pilot has not been reviewed by a legal specialist: we aim to respect the Moroccan law on personal data (Law 09-08) but we do not claim full compliance.',

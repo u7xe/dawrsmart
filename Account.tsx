@@ -1,12 +1,19 @@
 import { useState } from 'react'
 import { useI18n } from './i18n'
-import { Method, login, logout, norm, register, useUser, valid } from './auth'
+import { Method, deleteAccount, login, logout, norm, register, useUser, valid } from './auth'
 import { ALink, Btn, Card, cx } from './ui'
 import { LEGAL_NAV } from './Legal'
 
 type L3 = [string, string, string]
 const GENERIC: L3 = ['Something went wrong. Please try again in a few minutes.', 'Une erreur est survenue. Réessayez dans quelques minutes.', 'وقع خطأ. حاول مرة أخرى بعد دقائق.']
 const PASS_RULE: L3 = ['Use at least 8 characters with a lowercase letter, an uppercase letter and a digit.', 'Utilisez au moins 8 caractères avec une minuscule, une majuscule et un chiffre.', 'استعمل 8 أحرف على الأقل، مع حرف صغير وحرف كبير ورقم.']
+const DEL_BTN: L3 = ['Delete my account', 'Supprimer mon compte', 'حذف حسابي']
+const DEL_WARN: L3 = [
+  'This deletes your account, your name, CNIE and phone, and cancels your waiting tickets. It cannot be undone.',
+  'Cela supprime votre compte, votre nom, votre CNIE et votre téléphone, et annule vos tickets en attente. C’est irréversible.',
+  'سيتم حذف حسابك واسمك ورقم بطاقتك وهاتفك، وإلغاء تذاكرك التي في الانتظار. لا يمكن التراجع عن ذلك.'
+]
+const DEL_YES: L3 = ['Yes, delete everything', 'Oui, tout supprimer', 'نعم، احذف كل شيء']
 const HINT: L3 = [
   'Your account is stored securely. Your password is never visible to anyone. Your name and phone number are visible only to you and to the staff of the office you book with.',
   'Votre compte est stocké de façon sécurisée. Personne ne peut voir votre mot de passe. Votre nom et votre téléphone ne sont visibles que par vous et par le personnel du bureau où vous réservez.',
@@ -22,7 +29,15 @@ export default function Account({ required }: { required?: boolean }) {
   const methods: Method[] = mode === 'up' ? ['email', 'phone'] : ['email', 'cnie', 'phone']
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [askDel, setAskDel] = useState(false)
   const field = 'mt-2 h-11 w-full rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/60'
+
+  const doDelete = async () => {
+    setErr(''); setBusy(true)
+    const r = await deleteAccount()
+    setBusy(false)
+    if (r === 'error') setErr(GENERIC[li]); else location.hash = '#/'
+  }
 
   const submit = async () => {
     setErr('')
@@ -44,6 +59,18 @@ export default function Account({ required }: { required?: boolean }) {
         <h1 className="mt-5 text-xl font-semibold">{t('u.hello')} {user.name.split(' ')[0]}</h1>
         <p className="mt-1 text-sm text-muted" dir="ltr">{user.shown}</p>
         <div className="mt-8 flex flex-col gap-3"><ALink href="#/citizen">{t('cta.book')}</ALink><Btn variant="ghost" onClick={logout}>{t('u.out')}</Btn></div>
+        <div className="mt-8 border-t border-line pt-5">
+          {!askDel ? <button type="button" onClick={() => setAskDel(true)} className="text-sm text-red-300 hover:underline">{DEL_BTN[li]}</button> : (
+            <div role="alert">
+              <p className="text-sm leading-relaxed text-red-300">{DEL_WARN[li]}</p>
+              <div className="mt-4 flex flex-col gap-3">
+                <button type="button" disabled={busy} onClick={doDelete} className="h-11 rounded-xl border border-red-400 px-5 text-sm text-red-300 hover:bg-red-400/10 disabled:opacity-50">{busy ? '…' : DEL_YES[li]}</button>
+                <Btn variant="ghost" onClick={() => setAskDel(false)}>{t('c.back')}</Btn>
+              </div>
+              {err && <p className="mt-3 text-sm text-red-300">{err}</p>}
+            </div>
+          )}
+        </div>
       </Card>
     </div>
   )
