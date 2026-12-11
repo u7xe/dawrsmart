@@ -52,8 +52,10 @@ Deno.serve(async (req: Request) => {
 
     let cnie: string | null = null
     let query = admin.from('profiles').select('cnie').limit(1)
+    // The real table keeps the CNIE, the email and the phone in their own columns.
     if (kind === 'cnie') query = query.eq('cnie', identifier)
-    else query = query.eq('contact_kind', kind).eq('contact', identifier)
+    else if (kind === 'email') query = query.eq('email', identifier)
+    else query = query.eq('phone', identifier)
     const { data: profile, error: lookupError } = await query.maybeSingle()
     if (lookupError) throw lookupError
     cnie = profile?.cnie ?? null
