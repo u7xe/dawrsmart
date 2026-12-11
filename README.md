@@ -52,13 +52,16 @@ Run these SQL files in Supabase → SQL Editor, in this order:
 2. `auth.sql` — creates citizen profiles and the sign-up trigger.
 3. `migrations/20261209_queue_security.sql` — stores personal ticket details separately and routes booking and clerk actions through restricted database functions.
 4. `migrations/20261210_private_login_lookup.sql` — revokes and removes the legacy public login lookup RPC.
-5. Deploy `supabase/functions/login/index.ts` as the `login` Edge Function with JWT verification disabled for this public sign-in endpoint. Keep `SUPABASE_SERVICE_ROLE_KEY` only in Supabase server-side secrets; never put it in a `VITE_` variable or browser code.
+5. `migrations/20261211_single_clerk_all_offices.sql` — lets the sole registered clerk manage every supported office; when a second clerk exists, office assignments apply again.
+6. Deploy `supabase/functions/login/index.ts` as the `login` Edge Function with JWT verification disabled for this public sign-in endpoint. Keep `SUPABASE_SERVICE_ROLE_KEY` only in Supabase server-side secrets; never put it in a `VITE_` variable or browser code.
 
 **Do not apply migrations to a live database until you have a backup and reviewed the SQL.** The repository does not verify whether these files have been applied to your Supabase project.
 
-### Give a clerk access to an office
+### Clerk access
 
-Only do this from a trusted administrator session:
+While exactly one account has the `clerk` role, that clerk can manage every supported office in the pilot list. This is intentionally limited to the single-clerk setup. As soon as a second clerk account is registered, each clerk can access only offices listed in `clerk_offices`.
+
+To add a second clerk or assign specific offices, use a trusted administrator session:
 
 ```sql
 update public.profiles set role = 'clerk' where cnie = 'XX123456';
