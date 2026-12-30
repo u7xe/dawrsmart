@@ -56,13 +56,13 @@ export default function App() {
   return (
     <div className="flex min-h-screen flex-col">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-green-dark focus:px-4 focus:py-3 focus:text-white">{lang === 'ar' ? 'انتقل إلى المحتوى' : lang === 'en' ? 'Skip to content' : 'Aller au contenu'}</a>
-      <header className="sticky top-0 z-10 border-b border-line bg-night/80 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line bg-panel/90 shadow-sm backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
           <a href="#/" aria-label="DawrSmart"><Logo /></a>
-          <nav aria-label={lang === 'ar' ? 'التنقل الرئيسي' : lang === 'en' ? 'Main navigation' : 'Navigation principale'} className="hidden items-center gap-1 md:flex">{nav.map(n => <a key={n} href={`#/${n}`} aria-current={page === n ? 'page' : undefined} className={cx('rounded-lg px-3 py-2 text-sm transition-colors', page === n ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{label(n)}</a>)}</nav>
+          <nav aria-label={lang === 'ar' ? 'التنقل الرئيسي' : lang === 'en' ? 'Main navigation' : 'Navigation principale'} className="hidden items-center gap-1 md:flex">{nav.map(n => <a key={n} href={`#/${n}`} aria-current={page === n ? 'page' : undefined} className={cx('rounded-lg px-3 py-2 text-sm transition-colors', page === n ? 'bg-green-tint font-semibold text-green-dark' : 'text-muted hover:bg-raise hover:text-ink')}>{label(n)}</a>)}</nav>
           <div className="flex items-center gap-2"><a href="#/account" className={cx('max-w-[7rem] truncate rounded-lg px-3 py-2 text-sm transition-colors', page === 'account' ? 'bg-raise text-ink' : 'text-muted hover:text-ink')}>{user ? user.name.split(' ')[0] : t('u.signin')}</a><LangSwitch /></div>
         </div>
-        <nav aria-label={lang === 'ar' ? 'التنقل على الهاتف' : lang === 'en' ? 'Mobile navigation' : 'Navigation mobile'} className="no-bar flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">{nav.map(n => <a key={n} href={`#/${n}`} aria-current={page === n ? 'page' : undefined} className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm', page === n ? 'bg-raise text-ink' : 'text-muted')}>{label(n)}</a>)}</nav>
+        <nav aria-label={lang === 'ar' ? 'التنقل على الهاتف' : lang === 'en' ? 'Mobile navigation' : 'Navigation mobile'} className="no-bar flex gap-1 overflow-x-auto border-t border-line px-4 py-2 md:hidden">{nav.map(n => <a key={n} href={`#/${n}`} aria-current={page === n ? 'page' : undefined} className={cx('whitespace-nowrap rounded-lg px-3 py-1.5 text-sm', page === n ? 'bg-green-tint font-semibold text-green-dark' : 'text-muted')}>{label(n)}</a>)}</nav>
       </header>
       <main id="main-content" tabIndex={-1} className="flex-1">
         <div key={page} className="rise">
