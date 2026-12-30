@@ -1,13 +1,8 @@
 export default {
   content: ['./index.html', './*.{ts,tsx}'],
   theme: { extend: {
-    colors: {
-      night: '#F8F6EF', panel: '#FFFEFA', raise: '#F1EEE5', line: '#E4DDCF',
-      ink: '#183326', muted: '#68786D',
-      green: { DEFAULT: '#26734D', dark: '#15583A', tint: '#E8F1E8' },
-      gold: { DEFAULT: '#B58A3C', tint: '#F5EEDC' }
-    },
-    fontFamily: { sans: ['"IBM Plex Sans Arabic"', '"Noto Sans Tifinagh"', 'system-ui', 'sans-serif'] },
-    boxShadow: { soft: '0 12px 32px rgba(28, 55, 39, .08)' }
+    colors: { night: '#080E0A', panel: '#0E1711', raise: '#132019', line: '#1E2C23', ink: '#EAF1EC', muted: '#8DA096',
+      green: { DEFAULT: '#2BAA66', dark: '#1B8A50', tint: '#0F2A1B' }, gold: { DEFAULT: '#C8A35B', tint: '#2A2314' } },
+    fontFamily: { sans: ['"IBM Plex Sans Arabic"', '"Noto Sans Tifinagh"', 'system-ui', 'sans-serif'] }
   } }
 }
