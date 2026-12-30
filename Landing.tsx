@@ -46,13 +46,13 @@ export default function Landing() {
   return (
     <>
       {my.length > 0 && <a href="#/tickets" className="block bg-green-dark px-5 py-3 text-center font-medium text-white hover:opacity-90">{MINE[li].replace('{n}', String(my.length))}</a>}
-      <nav aria-label={t('h.quick')} className="border-b border-line bg-panel/60 backdrop-blur">
+      <nav aria-label={t('h.quick')} className="border-b border-line bg-panel/75 backdrop-blur">
         <div className="no-bar stagger mx-auto flex max-w-6xl gap-2 overflow-x-auto px-5 py-3">
           {['residence', 'cnie', 'birth', 'legal'].map(id => <a key={id} href={`#/citizen/s-${id}`} className="shrink-0 whitespace-nowrap rounded-full border border-line bg-raise px-4 py-2 text-sm hover:border-gold hover:text-gold">{t('s.' + id)}</a>)}
           <a href="#/citizen/s-all" className="shrink-0 whitespace-nowrap rounded-full bg-green-dark px-4 py-2 text-sm text-white hover:bg-green">{t('h.all')}</a>
         </div>
       </nav>
-      <section className="rise mx-auto grid max-w-6xl items-center gap-14 px-5 py-16 md:grid-cols-2 md:py-24">
+      <section className="rise mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 sm:py-16 md:grid-cols-2 md:gap-14 md:py-20">
         <div>
           <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-gold/30 bg-gold-tint px-4 py-1.5 text-sm text-gold"><span className="h-2 w-2 animate-pulse rounded-full bg-gold" />{t('h.badge')}</div>
           <h1 className="shine text-4xl font-semibold leading-[1.15] tracking-tight md:text-6xl">{t('hero.title')}</h1>
@@ -64,7 +64,7 @@ export default function Landing() {
         </div>
         <div className="relative mx-auto w-full max-w-sm">
           <svg className="absolute -inset-10 -z-0 opacity-40" viewBox="0 0 100 100" fill="none" stroke="#C8A35B" strokeWidth=".25" aria-hidden><rect x="22" y="22" width="56" height="56" /><rect x="22" y="22" width="56" height="56" transform="rotate(45 50 50)" /></svg>
-          <div className="float relative rounded-3xl border border-line bg-panel p-8 shadow-2xl shadow-black/40">
+          <div className="float relative rounded-[2rem] border border-green-dark/15 bg-panel p-6 shadow-soft sm:p-8">
             <div className="flex items-center gap-2 text-sm text-muted"><span className="h-2 w-2 rounded-full bg-gold" />{EX.tag[li]}</div>
             <div className="mt-8 text-sm text-muted">{t('t.yours')}</div>
             <div className="mt-1 text-8xl font-semibold tabular-nums text-gold">#7</div>
@@ -77,7 +77,7 @@ export default function Landing() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-10" aria-label={BIG[li]}>
-        <div className="rounded-3xl border border-line bg-panel p-5 md:p-7">
+        <div className="rounded-3xl border border-line bg-panel p-4 shadow-soft sm:p-5 md:p-7">
           <label htmlFor="national-service-search" className="mb-3 block text-lg font-semibold">{lang === 'ar' ? 'شنو الخدمة اللي كتقلب عليها؟' : lang === 'en' ? 'What service are you looking for?' : 'Quel service recherchez-vous ?'}</label>
           <div className="flex flex-col gap-3 sm:flex-row">
             <input id="national-service-search" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={lang === 'ar' ? 'مثلاً: جواز السفر، دعم السكن، التقاعد...' : lang === 'en' ? 'e.g. passport, housing aid, pension…' : 'Ex. passeport, aide au logement, retraite…'} className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-raise px-4 text-ink placeholder:text-muted/70" />
@@ -96,7 +96,7 @@ export default function Landing() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {CATS.map(c => {
             const items = SERVICES.filter(s => s.cat === c.id)
-            return <article key={c.id} className="rounded-2xl border border-line bg-panel p-5 transition hover:border-green-dark">
+            return <article key={c.id} className="rounded-2xl border border-line bg-panel p-5 shadow-sm transition hover:-translate-y-1 hover:border-green-dark/50 hover:shadow-soft">
               <div className="flex items-center justify-between gap-3"><h3 className="font-semibold">{t('cat.' + c.id)}</h3><span className="rounded-full bg-raise px-2.5 py-1 text-xs tabular-nums text-muted">{items.length}</span></div>
               <div className="mt-4 flex flex-wrap gap-2">{items.slice(0, 4).map(s => <a key={s.id} href={`#/citizen/s-${s.id}`} className="rounded-lg border border-line bg-raise px-3 py-2 text-sm hover:border-gold hover:text-gold">{t('s.' + s.id)}</a>)}</div>
               <a href="#/citizen/s-all" className="mt-4 inline-block text-xs font-medium text-green hover:underline">{t('h.all')} ↗</a>
@@ -105,7 +105,7 @@ export default function Landing() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12">
-        <div className="grid grid-cols-3 gap-4 rounded-2xl border border-line bg-panel/70 p-6 text-center">
+        <div className="grid grid-cols-3 gap-2 rounded-2xl border border-green-dark/10 bg-green-tint p-4 text-center sm:gap-4 sm:p-6">
           {([[SERVICES.length, 'h.services'], [OFFICES.length, 'h.offices'], [4, 'h.langs']] as [number, string][]).map(([n, k]) => <div key={k}><div className="text-3xl font-semibold tabular-nums text-gold md:text-5xl">{n}</div><div className="mt-1 text-sm text-muted">{t(k)}</div></div>)}
         </div>
         <p className="mt-3 text-center text-xs text-muted">{lang === 'ar' ? 'عدد الخدمات المدرجة والمكاتب التجريبية، وليس تغطية وطنية كاملة.' : lang === 'en' ? 'Catalogued services and pilot-listed offices, not complete nationwide coverage.' : 'Services répertoriés et bureaux pilotes, sans couverture nationale exhaustive.'}</p>
@@ -116,7 +116,7 @@ export default function Landing() {
         </div>
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-24">
-        <div className="rounded-3xl border border-gold/30 bg-gradient-to-br from-green-tint to-gold-tint p-8 text-center md:p-10">
+        <div className="rounded-3xl border border-gold/30 bg-gradient-to-br from-green-tint via-panel to-gold-tint p-6 text-center shadow-soft sm:p-8 md:p-10">
           <h2 className="text-2xl font-semibold md:text-3xl">{t('h.end')}</h2>
           <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-muted">{NOTE[li]}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3"><ALink href="#/citizen/s-all" variant="gold" className="h-12 px-8">{BIG[li]}</ALink><a href="https://www.idarati.ma" target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center rounded-xl border border-line bg-panel px-5 text-sm font-medium hover:border-gold">{OFFICIAL[li]} ↗</a></div>
